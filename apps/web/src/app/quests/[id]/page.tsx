@@ -1,0 +1,79 @@
+import { notFound } from "next/navigation";
+import type { Quest, QuestApplication, QuestMessage, QuestParticipant } from "@sidequest/shared";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { DEMO_APPLICATIONS, DEMO_MESSAGES, DEMO_QUESTS } from "@/lib/demo-data";
+import { QuestDetailClient } from "@/components/quest-detail-client";
+
+export const dynamic = "force-dynamic";
+
+export default async function QuestDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createServerSupabaseClient();
+
+  let quest: Quest | undefined = DEMO_QUESTS.find((q) => q.id === id);
+  let applications: QuestApplication[] = DEMO_APPLICATIONS.filter((a) => a.quest_id === id);
+  let participants: QuestParticipant[] = [];
+  let messages: QuestMessage[] = DEMO_MESSAGES.filter((m) => m.quest_id === id);
+  let currentUserId: string | null = null;
+
+  if (supabase) {
+    const { data: userData } = await supabase.auth.getUser();
+    currentUserId = userData.user?.id ?? null;
+
+    const { data: qData } = await supabase
+      .from("quests")
+      .select(
+        "*, poster:profiles!quests_poster_id_fkey(id, username, display_name, avatar_url, is_campus_verified, level)",
+      )
+      .eq("id", id)
+      .single();
+
+    if (qData) {
+      quest = qData as Quest;
+      const [{ data: apps }, { data: parts }, { data: msgs }] = await Promise.all([
+        supabase
+          .from("quest_applications")
+          .select(
+            "*, applicant:profiles!quest_applications_applicant_id_fkey(id, username, display_name, avatar_url, is_campus_verified, level, xp, quests_completed_count)",
+          )
+          .eq("quest_id", id)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("quest_participants")
+          .select(
+            "*, helper:profiles!quest_participants_helper_id_fkey(id, username, display_name, avatar_url, is_campus_verified, level)",
+          )
+          .eq("quest_id", id)
+          .order("joined_at", { ascending: true }),
+        supabase
+          .from("quest_messages")
+          .select(
+            "*, sender:profiles!quest_messages_sender_id_fkey(id, username, display_name, avatar_url)",
+          )
+          .eq("quest_id", id)
+          .order("created_at", { ascending: true }),
+      ]);
+      applications = (apps as QuestApplication[]) ?? [];
+      participants = (parts as QuestParticipant[]) ?? [];
+      messages = (msgs as QuestMessage[]) ?? [];
+    }
+  }
+
+  if (!quest) {
+    notFound();
+  }
+
+  return (
+    <QuestDetailClient
+      quest={quest}
+      initialApplications={applications}
+      initialParticipants={participants}
+      initialMessages={messages}
+      currentUserId={currentUserId}
+    />
+  );
+}

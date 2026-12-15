@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "SideQuest",
+    "slug": "sidequest",
+    "version": "0.1.0",
+    "scheme": "sidequest",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.sidequest.mobile"
+    },
+    "android": {
+      "package": "app.sidequest.mobile"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

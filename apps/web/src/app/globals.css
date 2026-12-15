@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 40 33% 98%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --primary: 245 75% 57%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 38 92% 94%;
+  --secondary-foreground: 28 73% 26%;
+  --muted: 220 14% 95%;
+  --muted-foreground: 215 16% 42%;
+  --accent: 162 73% 92%;
+  --accent-foreground: 166 76% 22%;
+  --destructive: 0 78% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 13% 88%;
+  --input: 220 13% 84%;
+  --ring: 245 75% 57%;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-block-size: 100dvh;
+  }
+
+  :where(a:any-link, button, input, select, textarea, summary):focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+/* Native <dialog> scroll containment & backdrop styling (modern-web-guidance: dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(15 23 42 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+/* Accessible visually-hidden utility (modern-web-guidance: accessibility) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Scrollable Safe Talk Box container (modern-web-guidance: css-layout) */
+.talk-box-scroll {
+  max-block-size: 420px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* Multi-line quest description snippet (modern-web-guidance: css-layout) */
+.quest-snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  line-clamp: 3;
+  overflow: clip;
+}
+
+/* Form controls accessible baseline (modern-web-guidance: forms) */
+.sq-field-control {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-block-size: 48px;
+}
+
+.sq-field-control:user-invalid,
+.sq-field-control[aria-invalid="true"] {
+  border-color: hsl(var(--destructive));
+}

@@ -1,0 +1,31 @@
+import "../global.css";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="quest/[id]"
+          options={{
+            headerShown: true,
+            title: "SideQuest Workspace",
+            headerBackTitle: "Board",
+          }}
+        />
+        <Stack.Screen
+          name="auth"
+          options={{
+            headerShown: true,
+            title: "Sign In / Join SideQuest",
+            headerBackTitle: "Back",
+          }}
+        />
+      </Stack>
+    </SafeAreaProvider>
+  );
+}
