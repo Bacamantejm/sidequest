@@ -84,66 +84,81 @@ export function ModerationQueueClient({
         </Card>
       ) : (
         reports.map((report) => (
-          <Card key={report.id}>
-            <CardHeader>
+          <Card key={report.id} className="overflow-hidden">
+            <CardHeader className="border-b pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={report.status === "open" ? "destructive" : "accent"}>
+                    {report.status === "open" ? "Frozen • Help-Me-Now" : report.status}
+                  </Badge>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    Ticket #{report.id.slice(0, 8).toUpperCase()}
+                  </span>
+                </div>
                 <CardTitle className="text-base">
                   {SAFETY_REPORT_REASON_LABELS[report.reason]}
                 </CardTitle>
-                <Badge variant={report.status === "open" ? "destructive" : "accent"}>
-                  {report.status}
-                </Badge>
               </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 text-sm">
-              <p>{report.details}</p>
-              {report.quest_id ? (
-                <p className="text-xs text-muted-foreground">Quest ID: {report.quest_id}</p>
-              ) : null}
-              {report.evidence_url ? (
-                <p className="text-xs text-muted-foreground">
-                  Evidence stored at: <code>{report.evidence_url}</code>
-                </p>
-              ) : null}
-              {report.moderator_notes ? (
-                <p className="rounded-lg bg-muted p-2.5 text-xs">
-                  <strong>Moderator notes:</strong> {report.moderator_notes}
-                </p>
-              ) : null}
+            <CardContent className="grid grid-cols-1 gap-5 pt-5 lg:grid-cols-12">
+              <div className="flex flex-col gap-3 text-sm lg:col-span-7">
+                <p className="text-muted-foreground">{report.details}</p>
+                {report.quest_id ? (
+                  <p className="font-mono text-xs text-muted-foreground">
+                    Quest ID: {report.quest_id}
+                  </p>
+                ) : null}
+                {report.evidence_url ? (
+                  <p className="text-xs text-muted-foreground">
+                    Evidence stored at: <code>{report.evidence_url}</code>
+                  </p>
+                ) : null}
+                {report.moderator_notes ? (
+                  <div className="rounded-xl border bg-muted p-3 text-xs">
+                    <p className="font-semibold text-muted-foreground">Moderator Notes</p>
+                    <p className="mt-1">{report.moderator_notes}</p>
+                  </div>
+                ) : null}
+              </div>
 
               {report.status === "open" && isModerator ? (
-                <div className="flex flex-col gap-2 border-t pt-3">
-                  <label htmlFor={`notes-${report.id}`} className="text-xs font-semibold">
-                    Resolution Notes
-                  </label>
-                  <Input
-                    id={`notes-${report.id}`}
-                    value={notesById[report.id] ?? ""}
-                    onChange={(e) =>
-                      setNotesById((prev) => ({ ...prev, [report.id]: e.target.value }))
-                    }
-                    placeholder="Document your moderator decision..."
-                  />
-                  <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col justify-between gap-3 rounded-xl bg-muted p-4 lg:col-span-5">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={`notes-${report.id}`} className="text-xs font-semibold">
+                      Escrow &amp; Moderator Notes
+                    </label>
+                    <Input
+                      id={`notes-${report.id}`}
+                      value={notesById[report.id] ?? ""}
+                      onChange={(e) =>
+                        setNotesById((prev) => ({ ...prev, [report.id]: e.target.value }))
+                      }
+                      placeholder="Document your moderator decision..."
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
                     <Button
                       size="sm"
-                      variant="destructive"
                       onClick={() => handleResolve(report.id, "refund")}
+                      className="w-full"
                     >
-                      Refund Poster & Cancel
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => handleResolve(report.id, "release")}
-                    >
-                      Release Escrow & Complete
+                      Refund Poster &amp; Unfreeze
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => handleResolve(report.id, "dismiss")}
+                      onClick={() => handleResolve(report.id, "release")}
+                      className="w-full"
                     >
-                      Dismiss & Resume Quest
+                      Release Escrow to Helper
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleResolve(report.id, "dismiss")}
+                      className="w-full"
+                    >
+                      Dismiss &amp; Resume Quest
                     </Button>
                   </div>
                 </div>

@@ -118,14 +118,14 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-stone-50 p-4">
-      <View className="rounded-2xl border border-stone-200 bg-white p-4">
+    <ScrollView className="flex-1 bg-background p-4">
+      <View className="rounded-2xl border border-border bg-white p-4">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
             {profile.avatar_url ? (
               <Image
                 source={{ uri: profile.avatar_url }}
-                className="h-12 w-12 rounded-full bg-stone-200"
+                className="h-12 w-12 rounded-full bg-muted"
               />
             ) : null}
             <View>
@@ -143,13 +143,13 @@ export default function ProfileScreen() {
                 setIsSignedIn(false);
                 setProfile(MOBILE_DEMO_PROFILE);
               }}
-              className="rounded-lg border border-stone-300 px-3 py-1.5"
+              className="rounded-lg border border-border px-3 py-1.5"
             >
               <Text className="text-xs font-semibold text-slate-700">Sign Out</Text>
             </Pressable>
           ) : (
             <Link href="/auth" asChild>
-              <Pressable className="rounded-lg bg-indigo-600 px-3 py-1.5">
+              <Pressable className="rounded-lg bg-primary px-3 py-1.5">
                 <Text className="text-xs font-bold text-white">Sign In</Text>
               </Pressable>
             </Link>
@@ -163,7 +163,7 @@ export default function ProfileScreen() {
               🍯 {profile.credits_balance}
             </Text>
           </View>
-          <View className="flex-1 items-center rounded-xl bg-indigo-50 p-3">
+          <View className="flex-1 items-center rounded-xl bg-primary/10 p-3">
             <Text className="text-xs text-indigo-800">Level</Text>
             <Text className="mt-1 text-base font-extrabold text-indigo-900">
               Lv. {progress.level}
@@ -179,13 +179,13 @@ export default function ProfileScreen() {
 
         <Pressable
           onPress={handlePickAvatar}
-          className="mt-3 items-center rounded-xl border border-stone-300 py-2"
+          className="mt-3 items-center rounded-xl border border-border py-2"
         >
           <Text className="text-xs font-semibold text-slate-700">Update Profile Avatar</Text>
         </Pressable>
       </View>
 
-      <View className="mt-4 gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+      <View className="mt-4 gap-3 rounded-2xl border border-border bg-white p-4">
         <Text className="text-base font-bold text-slate-900">School or Real-Person Pass</Text>
         {profile.is_campus_verified ? (
           <Text className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
@@ -199,17 +199,17 @@ export default function ProfileScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               placeholder="you@university.edu.ph"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
             <TextInput
               value={campusName}
               onChangeText={setCampusName}
               placeholder="Campus / School Name"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
             <Pressable
               onPress={handleRequestOtp}
-              className="items-center rounded-xl bg-indigo-600 py-3"
+              className="items-center rounded-xl bg-primary py-3"
             >
               <Text className="text-sm font-bold text-white">Send 6-Digit OTP</Text>
             </Pressable>
@@ -222,11 +222,11 @@ export default function ProfileScreen() {
               keyboardType="numeric"
               maxLength={6}
               placeholder="6-digit verification code"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
             <Pressable
               onPress={handleConfirmOtp}
-              className="items-center rounded-xl bg-indigo-600 py-3"
+              className="items-center rounded-xl bg-primary py-3"
             >
               <Text className="text-sm font-bold text-white">Confirm Code</Text>
             </Pressable>

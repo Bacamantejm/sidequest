@@ -53,8 +53,8 @@ export default function MobileAuthScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-stone-50 p-4">
-      <View className="gap-4 rounded-2xl border border-stone-200 bg-white p-5">
+    <ScrollView className="flex-1 bg-background p-4">
+      <View className="gap-4 rounded-2xl border border-border bg-white p-5">
         <Text className="text-xl font-extrabold text-slate-900">
           {mode === "signin" ? "Sign in to SideQuest" : "Join SideQuest"}
         </Text>
@@ -66,7 +66,7 @@ export default function MobileAuthScreen() {
               value={displayName}
               onChangeText={setDisplayName}
               placeholder="Your friendly display name"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
           </View>
         ) : null}
@@ -79,7 +79,7 @@ export default function MobileAuthScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="you@example.com"
-            className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+            className="rounded-xl border border-border px-3 py-2.5 text-sm"
           />
         </View>
 
@@ -90,14 +90,14 @@ export default function MobileAuthScreen() {
             onChangeText={setPassword}
             secureTextEntry
             placeholder="••••••••"
-            className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+            className="rounded-xl border border-border px-3 py-2.5 text-sm"
           />
         </View>
 
         <Pressable
           onPress={handleSubmit}
           disabled={loading}
-          className="items-center rounded-xl bg-indigo-600 py-3.5"
+          className="items-center rounded-xl bg-primary py-3.5"
         >
           <Text className="text-sm font-bold text-white">
             {loading ? "Please wait..." : mode === "signin" ? "Sign In" : "Create Account"}
@@ -108,7 +108,7 @@ export default function MobileAuthScreen() {
           onPress={() => setMode((m) => (m === "signin" ? "signup" : "signin"))}
           className="items-center py-2"
         >
-          <Text className="text-xs font-semibold text-indigo-600">
+          <Text className="text-xs font-semibold text-primary">
             {mode === "signin"
               ? "New to SideQuest? Create a free account"
               : "Already have an account? Sign in"}

@@ -65,15 +65,15 @@ export default function PostQuestScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-stone-50 p-4">
-      <View className="gap-4 rounded-2xl border border-stone-200 bg-white p-4">
+    <ScrollView className="flex-1 bg-background p-4">
+      <View className="gap-4 rounded-2xl border border-border bg-white p-4">
         <View>
           <Text className="mb-1 text-sm font-bold text-slate-800">Quest Title</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
             placeholder="e.g., MLBB Duo Push or Quick Math Check"
-            className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+            className="rounded-xl border border-border px-3 py-2.5 text-sm"
           />
         </View>
 
@@ -85,7 +85,7 @@ export default function PostQuestScreen() {
                 key={c.id}
                 onPress={() => setCategory(c.id)}
                 className={`mr-2 rounded-full px-3 py-1.5 ${
-                  category === c.id ? "bg-indigo-600" : "bg-stone-200"
+                  category === c.id ? "bg-primary" : "bg-muted"
                 }`}
               >
                 <Text
@@ -108,7 +108,7 @@ export default function PostQuestScreen() {
             multiline
             numberOfLines={4}
             placeholder="Describe what help you need (no passwords or home addresses!)."
-            className="min-h-[96px] rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+            className="min-h-[96px] rounded-xl border border-border px-3 py-2.5 text-sm"
           />
         </View>
 
@@ -120,7 +120,7 @@ export default function PostQuestScreen() {
                 key={rt}
                 onPress={() => setRewardType(rt)}
                 className={`rounded-xl border px-3 py-2 ${
-                  rewardType === rt ? "border-indigo-600 bg-indigo-50" : "border-stone-300"
+                  rewardType === rt ? "border-primary bg-primary/10" : "border-border"
                 }`}
               >
                 <Text className="text-xs font-semibold text-slate-800">
@@ -138,7 +138,7 @@ export default function PostQuestScreen() {
               value={rewardCredits}
               onChangeText={setRewardCredits}
               keyboardType="numeric"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
           </View>
         ) : (
@@ -148,7 +148,7 @@ export default function PostQuestScreen() {
               value={rewardDetails}
               onChangeText={setRewardDetails}
               placeholder="e.g., I'll edit your 30s video or help with homework"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
           </View>
         )}
@@ -160,7 +160,7 @@ export default function PostQuestScreen() {
               value={duration}
               onChangeText={setDuration}
               keyboardType="numeric"
-              className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+              className="rounded-xl border border-border px-3 py-2.5 text-sm"
             />
           </View>
           <View className="flex-1">
@@ -171,7 +171,7 @@ export default function PostQuestScreen() {
                   key={n}
                   onPress={() => setMaxHelpers(n)}
                   className={`flex-1 items-center rounded-xl py-2.5 ${
-                    maxHelpers === n ? "bg-indigo-600" : "bg-stone-200"
+                    maxHelpers === n ? "bg-primary" : "bg-muted"
                   }`}
                 >
                   <Text className={maxHelpers === n ? "font-bold text-white" : "text-slate-800"}>
@@ -183,7 +183,7 @@ export default function PostQuestScreen() {
           </View>
         </View>
 
-        <Pressable onPress={handleSubmit} className="items-center rounded-xl bg-indigo-600 py-3.5">
+        <Pressable onPress={handleSubmit} className="items-center rounded-xl bg-primary py-3.5">
           <Text className="text-base font-bold text-white">Launch SideQuest</Text>
         </Pressable>
       </View>

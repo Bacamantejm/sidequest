@@ -35,3 +35,6 @@ android/
 # Supabase local
 supabase/.branches
 supabase/.temp
+.demo-users.json
+.demo-wallet.json
+.demo-quests.json

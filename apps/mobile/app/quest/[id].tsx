@@ -229,10 +229,10 @@ export default function QuestDetailScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-stone-50 p-4">
-      <View className="gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+    <ScrollView className="flex-1 bg-background p-4">
+      <View className="gap-3 rounded-2xl border border-border bg-white p-4">
         <View className="flex-row items-center justify-between">
-          <Text className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+          <Text className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
             {cat.emoji} {cat.label}
           </Text>
           <Pressable
@@ -249,7 +249,7 @@ export default function QuestDetailScreen() {
         </Text>
         <Text className="text-sm text-slate-700">{quest.description}</Text>
 
-        <Text className="rounded-xl bg-stone-100 p-2.5 text-xs font-semibold text-slate-800">
+        <Text className="rounded-xl bg-muted p-2.5 text-xs font-semibold text-slate-800">
           ⏱️ Promise Timer:{" "}
           {quest.due_at ? formatRemainingTime(quest.due_at) : `${quest.promised_duration_minutes}m`}
         </Text>
@@ -314,26 +314,26 @@ export default function QuestDetailScreen() {
         ) : null}
 
         {quest.status === "open" && !isPoster ? (
-          <View className="mt-2 gap-2 border-t border-stone-200 pt-3">
+          <View className="mt-2 gap-2 border-t border-border pt-3">
             <TextInput
               value={pitch}
               onChangeText={setPitch}
               placeholder="Write a short friendly pitch to help..."
-              className="rounded-xl border border-stone-300 px-3 py-2 text-sm"
+              className="rounded-xl border border-border px-3 py-2 text-sm"
             />
-            <Pressable onPress={handleApply} className="items-center rounded-xl bg-indigo-600 py-2.5">
+            <Pressable onPress={handleApply} className="items-center rounded-xl bg-primary py-2.5">
               <Text className="text-sm font-bold text-white">Raise Hand to Help</Text>
             </Pressable>
           </View>
         ) : null}
 
         {applications.length > 0 ? (
-          <View className="gap-2 border-t border-stone-200 pt-3">
+          <View className="gap-2 border-t border-border pt-3">
             <Text className="text-xs font-bold text-slate-800">
               Applicants ({applications.length})
             </Text>
             {applications.map((app) => (
-              <View key={app.id} className="rounded-xl border border-stone-200 p-2.5">
+              <View key={app.id} className="rounded-xl border border-border p-2.5">
                 <Text className="text-xs font-bold text-slate-900">
                   {app.applicant?.display_name ?? "Helper"} ({app.status})
                 </Text>
@@ -341,7 +341,7 @@ export default function QuestDetailScreen() {
                 {isPoster && app.status === "pending" && quest.status === "open" ? (
                   <Pressable
                     onPress={() => void handleAccept(app.id)}
-                    className="mt-2 self-start rounded-lg bg-indigo-600 px-3 py-1"
+                    className="mt-2 self-start rounded-lg bg-primary px-3 py-1"
                   >
                     <Text className="text-xs font-bold text-white">Pick Helper</Text>
                   </Pressable>
@@ -353,7 +353,7 @@ export default function QuestDetailScreen() {
       </View>
 
       {quest.status === "completed" ? (
-        <View className="mt-4 gap-2.5 rounded-2xl border border-stone-200 bg-white p-4">
+        <View className="mt-4 gap-2.5 rounded-2xl border border-border bg-white p-4">
           <Text className="text-sm font-bold text-slate-900">Send Happy-Helper Sticker</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {HAPPY_HELPER_STICKERS.map((s) => (
@@ -361,7 +361,7 @@ export default function QuestDetailScreen() {
                 key={s.id}
                 onPress={() => setSticker(s.id)}
                 className={`mr-2 rounded-full px-3 py-1.5 ${
-                  sticker === s.id ? "bg-indigo-600" : "bg-stone-200"
+                  sticker === s.id ? "bg-primary" : "bg-muted"
                 }`}
               >
                 <Text className={sticker === s.id ? "text-xs text-white" : "text-xs text-slate-800"}>
@@ -374,18 +374,18 @@ export default function QuestDetailScreen() {
             value={reviewComment}
             onChangeText={setReviewComment}
             placeholder="Say thanks to your helper!"
-            className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+            className="rounded-xl border border-border px-3 py-2 text-xs"
           />
           <Pressable
             onPress={handleSubmitSticker}
-            className="items-center rounded-xl bg-indigo-600 py-2.5"
+            className="items-center rounded-xl bg-primary py-2.5"
           >
             <Text className="text-xs font-bold text-white">Send Sticker (+10 XP)</Text>
           </Pressable>
         </View>
       ) : null}
 
-      <View className="mt-4 gap-3 rounded-2xl border border-stone-200 bg-white p-4">
+      <View className="mt-4 gap-3 rounded-2xl border border-border bg-white p-4">
         <Text className="text-base font-bold text-slate-900">🛡️ Safe Talk Box</Text>
         <View className="gap-2">
           {messages.map((m) => (
@@ -395,8 +395,8 @@ export default function QuestDetailScreen() {
                 m.message_type === "safety_alert"
                   ? "bg-rose-50"
                   : m.message_type === "system"
-                    ? "bg-stone-100"
-                    : "border border-stone-200 bg-white"
+                    ? "bg-muted"
+                    : "border border-border bg-white"
               }`}
             >
               <Text className="text-xs text-slate-800">{m.content}</Text>
@@ -408,9 +408,9 @@ export default function QuestDetailScreen() {
             value={chatText}
             onChangeText={setChatText}
             placeholder="Write a safe in-app message..."
-            className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm"
+            className="flex-1 rounded-xl border border-border px-3 py-2 text-sm"
           />
-          <Pressable onPress={handleSend} className="justify-center rounded-xl bg-indigo-600 px-4">
+          <Pressable onPress={handleSend} className="justify-center rounded-xl bg-primary px-4">
             <Text className="text-xs font-bold text-white">Send</Text>
           </Pressable>
         </View>

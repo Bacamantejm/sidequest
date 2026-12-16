@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { ShieldCheck, Sparkles, Timer, Users } from "lucide-react";
 import type { Quest } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DEMO_QUESTS } from "@/lib/demo-data";
+import { getAllDemoQuests } from "@/lib/demo-quests-store";
 import { QuestBoard } from "@/components/quest-board";
+import { HeroCountdown } from "@/components/hero-countdown";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const supabase = await createServerSupabaseClient();
-  let quests: Quest[] = DEMO_QUESTS;
+  let quests: Quest[] = getAllDemoQuests();
 
   if (supabase) {
     const { data } = await supabase
@@ -18,59 +18,163 @@ export default async function HomePage() {
       .select(
         "*, poster:profiles!quests_poster_id_fkey(id, username, display_name, avatar_url, is_campus_verified, level)",
       )
+      .in("status", ["open", "in_progress"])
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(40);
 
     if (data && data.length > 0) {
       quests = data as Quest[];
     }
   }
 
-  return (
-    <div className="flex flex-col gap-8">
-      <section className="rounded-3xl border bg-gradient-to-br from-indigo-600 via-violet-600 to-amber-500 p-6 text-white shadow-lg sm:p-8">
-        <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Peer-to-Peer Skill Sharing & Micro-Quests</span>
-          </p>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Turn everyday favors & skills into fun SideQuests.
-          </h1>
-          <p className="mt-2 text-sm text-white/90 sm:text-base">
-            Find a Mobile Legends rank duo, get 15-minute homework help, swap Canva skills, or join
-            a Team-Up Quest—protected by Safe Talk Box and Hold-the-Treat Jar.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/quests/new">
-              <Button size="lg" variant="secondary" className="font-bold">
-                + Post a SideQuest
-              </Button>
-            </Link>
-            <Link href="/leaderboard">
-              <Button
-                size="lg"
-                variant="outline"
-                className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-              >
-                👑 Neighbor Heroes
-              </Button>
-            </Link>
-          </div>
-        </div>
+  const openCount = quests.filter((q) => q.status === "open").length;
 
-        <div className="mt-6 grid gap-3 border-t border-white/20 pt-5 text-xs sm:grid-cols-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Safe Talk Box + Help-Me-Now Freeze</span>
+  return (
+    <div className="flex flex-col gap-10">
+      {/* Seamless Editorial Hero blended into SideQuest's 60-30-10 palette */}
+      <section className="relative overflow-hidden border-b pb-10 pt-2 sm:pb-12 sm:pt-4">
+        <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12 lg:gap-10">
+          {/* Left Column */}
+          <div className="flex flex-col items-start gap-4 md:col-span-6">
+            <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+              Campus &amp; Community Micro-Quests
+            </span>
+
+            <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-foreground sm:text-6xl">
+              Unleashing
+              <span className="block text-primary">Everyday</span>
+              <span className="block text-primary">SideQuests</span>
+            </h1>
+
+            <p className="text-sm font-semibold text-foreground sm:text-base">
+              Campus Verified{" "}
+              <span className="text-success">• Safe Talk &amp; Treat Jar</span>
+            </p>
+
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <Link href="/quests/new" tabIndex={-1}>
+                <Button className="rounded-full px-6 font-semibold">Post Quest</Button>
+              </Link>
+              <Link href="/leaderboard" tabIndex={-1}>
+                <Button
+                  variant="outline"
+                  className="rounded-full bg-card px-6 font-semibold hover:bg-muted"
+                >
+                  Neighbor Heroes
+                </Button>
+              </Link>
+            </div>
+
+            <HeroCountdown openCount={openCount} />
           </div>
-          <div className="flex items-center gap-2">
-            <Timer className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Promise Timer & Hold-the-Treat Jar Escrow</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Team-Up Quests & Campus Verified Badges</span>
+
+          {/* Right Column: Pill-Shaped Portrait Collage in SideQuest Palette */}
+          <div className="relative mx-auto flex w-full max-w-lg items-center justify-center md:col-span-6">
+            {/* Soft ambient glow blending into page canvas */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-6 -z-10 rounded-full bg-primary/10 blur-3xl"
+            />
+
+            {/* Top-left warm peach starburst */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 64 64"
+              className="pointer-events-none absolute left-2 top-2 h-14 w-14 text-amber-500/80 sm:left-4"
+            >
+              <path
+                fill="currentColor"
+                d="M32 4l5.2 17.5L54 14l-9.2 15.6L60 38l-17.6 2.8L46 58l-14-11.8L18 58l3.6-17.2L4 38l15.2-8.4L10 14l16.8 7.5z"
+              />
+            </svg>
+
+            {/* Primary violet squiggle doodle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 180 60"
+              fill="none"
+              className="pointer-events-none absolute left-0 top-[34%] z-10 h-14 w-40 text-primary"
+            >
+              <path
+                d="M6 34c8-20 18-20 18 2 0 18-10 18-10 0 0-22 20-24 22 0 2 18-10 18-10 0 0-22 22-22 24 0 2 18-10 18-10 0 0-20 26-20 40-10"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {/* Bottom-left mint accent star */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 40 40"
+              className="pointer-events-none absolute bottom-14 left-6 h-8 w-8 text-success/75"
+            >
+              <path
+                fill="currentColor"
+                d="M20 2l3.5 11.5L35 9l-6 10.2L38 25l-11.5 1.8L29 38l-9-7.6L11 38l2.5-11.2L2 25l9-5.8L5 9l11.5 4.5z"
+              />
+            </svg>
+
+            {/* Bottom-right radial burst doodle */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 80 80"
+              fill="none"
+              className="pointer-events-none absolute bottom-2 right-[32%] z-10 h-16 w-16 text-foreground/75"
+            >
+              <path
+                d="M40 12v14M56 16l-7 12M68 28l-12 7M68 48l-12-4M58 64l-8-10M40 68V54M22 64l8-10"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="grid grid-cols-12 items-center gap-4">
+              {/* Center-left primary-tinted pill */}
+              <div className="col-span-7 pt-10">
+                <div className="sq-float relative aspect-[3/4.3] overflow-hidden rounded-full border-4 border-card bg-secondary shadow-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/hero/hero-1.jpg"
+                    alt="Happy student helper"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-primary/10 mix-blend-multiply"
+                  />
+                </div>
+              </div>
+
+              {/* Right stacked pills */}
+              <div className="col-span-5 flex flex-col gap-5">
+                <div className="sq-float-slow relative aspect-[3/3.9] overflow-hidden rounded-full border-4 border-card bg-primary/15 shadow-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/hero/hero-2.jpg"
+                    alt="Friendly campus peer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-primary/10 mix-blend-multiply"
+                  />
+                </div>
+                <div className="relative aspect-[3/3.9] overflow-hidden rounded-full border-4 border-card bg-accent shadow-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/hero/hero-3.jpg"
+                    alt="Smiling SideQuest member"
+                    className="h-full w-full object-cover object-top"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-accent/20 mix-blend-multiply"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Quest, QuestApplication, QuestMessage, QuestParticipant } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DEMO_APPLICATIONS, DEMO_MESSAGES, DEMO_QUESTS } from "@/lib/demo-data";
+import { DEMO_APPLICATIONS, DEMO_MESSAGES } from "@/lib/demo-data";
+import { getDemoQuestById } from "@/lib/demo-quests-store";
 import { QuestDetailClient } from "@/components/quest-detail-client";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function QuestDetailPage({
   const { id } = await params;
   const supabase = await createServerSupabaseClient();
 
-  let quest: Quest | undefined = DEMO_QUESTS.find((q) => q.id === id);
+  let quest: Quest | undefined = getDemoQuestById(id);
   let applications: QuestApplication[] = DEMO_APPLICATIONS.filter((a) => a.quest_id === id);
   let participants: QuestParticipant[] = [];
   let messages: QuestMessage[] = DEMO_MESSAGES.filter((m) => m.quest_id === id);

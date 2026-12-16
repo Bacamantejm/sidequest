@@ -21,7 +21,7 @@ export default function LeaderboardScreen() {
   }, []);
 
   return (
-    <ScrollView className="flex-1 bg-stone-50 p-4">
+    <ScrollView className="flex-1 bg-background p-4">
       <Text className="text-xl font-extrabold text-slate-900">Neighbor Hero of the Week</Text>
       <Text className="mt-1 text-xs text-slate-600">
         Top campus & community helpers from the past 7 days.
@@ -31,7 +31,7 @@ export default function LeaderboardScreen() {
         {entries.map((entry, idx) => (
           <View
             key={entry.id}
-            className="flex-row items-center justify-between rounded-2xl border border-stone-200 bg-white p-4"
+            className="flex-row items-center justify-between rounded-2xl border border-border bg-white p-4"
           >
             <View>
               <Text className="text-sm font-bold text-slate-900">
@@ -43,7 +43,7 @@ export default function LeaderboardScreen() {
                 {entry.stickers_count}
               </Text>
             </View>
-            <Text className="text-sm font-extrabold text-indigo-600">{entry.weekly_xp} XP</Text>
+            <Text className="text-sm font-extrabold text-primary">{entry.weekly_xp} XP</Text>
           </View>
         ))}
       </View>
@@ -51,7 +51,7 @@ export default function LeaderboardScreen() {
       <Text className="mt-6 text-lg font-extrabold text-slate-900">Level-Up Badges</Text>
       <View className="mt-3 gap-2.5">
         {BADGE_DEFINITIONS.map((b) => (
-          <View key={b.id} className="rounded-2xl border border-stone-200 bg-white p-3.5">
+          <View key={b.id} className="rounded-2xl border border-border bg-white p-3.5">
             <Text className="text-sm font-bold text-slate-900">
               {b.icon} {b.name}
             </Text>

@@ -282,6 +282,10 @@ Documented in `.env.example` and configured separately for web and mobile:
 3. **Validation:** Validate all user inputs on both client and server/DB boundaries using Zod schemas from `@sidequest/shared`.
 4. **TypeScript:** `strict: true` across all packages; no `any` escapes unless explicitly justified.
 5. **Realtime & Cleanups:** Always unsubscribe Supabase Realtime channels on component unmount (`useEffect` cleanup) in both Next.js and React Native.
+6. **Local Dev & Shared Package Build:**
+   - Always use `pnpm` (never `npm`) for installing dependencies and running workspace scripts. Run `pnpm install` if `node_modules` is missing.
+   - Before running `pnpm dev:web` (or if `Module not found: Can't resolve '@sidequest/shared'` occurs), ensure `@sidequest/shared` is built (`pnpm --filter @sidequest/shared build`) so `packages/shared/dist` exists—or run `pnpm dev` so `tsup --watch` builds it alongside the app.
+   - If Next.js still reports `@sidequest/shared` as missing after building it, clear `apps/web/.next` and restart `pnpm dev:web` to purge stale Webpack module-resolution cache.
 
 ---
 

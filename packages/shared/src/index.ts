@@ -1,6 +1,7 @@
 export * from "./constants/categories";
 export * from "./constants/badges";
 export * from "./constants/quest";
+export * from "./constants/economy";
 export * from "./schemas/quest";
 export * from "./types/database";
 export * from "./utils/state-machine";

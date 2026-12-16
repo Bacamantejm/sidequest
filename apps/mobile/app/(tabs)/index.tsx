@@ -47,8 +47,8 @@ export default function QuestBoardScreen() {
   }, [quests, search, selectedCategory, campusOnly]);
 
   return (
-    <View className="flex-1 bg-stone-50">
-      <View className="border-b border-stone-200 bg-white px-4 pb-3 pt-3">
+    <View className="flex-1 bg-background">
+      <View className="border-b border-border bg-white px-4 pb-3 pt-3">
         {!isMobileSupabaseConfigured() ? (
           <View className="mb-2 rounded-lg bg-amber-100 px-3 py-1.5">
             <Text className="text-xs font-semibold text-amber-900">
@@ -61,14 +61,14 @@ export default function QuestBoardScreen() {
           value={search}
           onChangeText={setSearch}
           placeholder="Search quests (MLBB, Canva, math, charger...)"
-          className="rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm text-slate-900"
+          className="rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-slate-900"
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2.5">
           <Pressable
             onPress={() => setSelectedCategory("all")}
             className={`mr-2 rounded-full px-3.5 py-1.5 ${
-              selectedCategory === "all" ? "bg-indigo-600" : "bg-stone-200"
+              selectedCategory === "all" ? "bg-primary" : "bg-muted"
             }`}
           >
             <Text
@@ -86,7 +86,7 @@ export default function QuestBoardScreen() {
                 key={cat.id}
                 onPress={() => setSelectedCategory(cat.id)}
                 className={`mr-2 rounded-full px-3.5 py-1.5 ${
-                  active ? "bg-indigo-600" : "bg-stone-200"
+                  active ? "bg-primary" : "bg-muted"
                 }`}
               >
                 <Text className={`text-xs font-semibold ${active ? "text-white" : "text-slate-700"}`}>
@@ -99,7 +99,7 @@ export default function QuestBoardScreen() {
 
         <Pressable
           onPress={() => setCampusOnly((v) => !v)}
-          className="mt-2.5 self-start rounded-lg border border-stone-300 px-3 py-1.5"
+          className="mt-2.5 self-start rounded-lg border border-border px-3 py-1.5"
         >
           <Text className="text-xs font-semibold text-slate-700">
             {campusOnly ? "✅ Campus Verified Only" : "🎓 Filter: Campus Verified Only"}
@@ -115,9 +115,9 @@ export default function QuestBoardScreen() {
           const cat = QUEST_CATEGORY_MAP[item.category];
           return (
             <Link href={{ pathname: "/quest/[id]", params: { id: item.id } }} asChild>
-              <Pressable className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
+              <Pressable className="rounded-2xl border border-border bg-white p-4 shadow-sm">
                 <View className="flex-row items-center justify-between">
-                  <Text className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                  <Text className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                     {cat.emoji} {cat.shortLabel}
                   </Text>
                   <Text className="text-xs font-semibold text-emerald-700">
@@ -136,11 +136,11 @@ export default function QuestBoardScreen() {
                       ? `🍯 ${item.reward_credits} Credits`
                       : REWARD_TYPE_LABELS[item.reward_type]}
                   </Text>
-                  <Text className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                  <Text className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-slate-700">
                     ⏱️ {item.promised_duration_minutes}m
                   </Text>
                   {item.max_helpers > 1 ? (
-                    <Text className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                    <Text className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-slate-700">
                       🤝 Team of {item.max_helpers}
                     </Text>
                   ) : null}

@@ -6,6 +6,8 @@ import {
   PROMISE_DURATION_PRESETS,
   QUEST_CATEGORIES,
   REWARD_TYPE_LABELS,
+  calculateNetPayout,
+  calculatePlatformFee,
   createQuestSchema,
   type QuestCategoryId,
   type RewardType,
@@ -16,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-export function PostQuestForm() {
+export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly?: boolean }) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
@@ -104,9 +106,18 @@ export function PostQuestForm() {
     try {
       const supabase = createClient();
       if (!supabase) {
-        setStatusMessage(
-          "Validated! Connect your Supabase keys in apps/web/.env.local to publish quests to the live database.",
-        );
+        const res = await fetch("/api/quests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed.data),
+        });
+        const data = (await res.json()) as { error?: string; quest?: { id: string } };
+        if (!res.ok || !data.quest) {
+          setStatusMessage(data.error || "Please sign in first to publish a SideQuest.");
+          return;
+        }
+        router.push(`/quests/${data.quest.id}`);
+        router.refresh();
         return;
       }
 
@@ -169,24 +180,30 @@ export function PostQuestForm() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="field-category" className="text-sm font-semibold">
-              Category
-            </label>
-            <select
-              id="field-category"
-              name="category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value as QuestCategoryId)}
-              className="sq-field-control rounded-lg border border-input bg-card px-3 text-sm"
-            >
-              {QUEST_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.emoji} {cat.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-semibold">Category</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Quest category">
+              {QUEST_CATEGORIES.map((cat) => {
+                const active = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setCategory(cat.id as QuestCategoryId)}
+                    className={
+                      active
+                        ? "rounded-xl bg-primary px-3 py-2.5 text-left text-xs font-semibold text-primary-foreground shadow-sm"
+                        : "rounded-xl border border-input bg-card px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted"
+                    }
+                  >
+                    <span className="block truncate">{cat.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="field-description" className="text-sm font-semibold">
@@ -231,7 +248,7 @@ export function PostQuestForm() {
                     value={type}
                     checked={rewardType === type}
                     onChange={() => setRewardType(type)}
-                    className="h-4 w-4 accent-indigo-600"
+                    className="h-4 w-4 accent-[hsl(var(--primary))]"
                   />
                   <span>{REWARD_TYPE_LABELS[type]}</span>
                 </label>
@@ -263,7 +280,16 @@ export function PostQuestForm() {
                 {errors.reward_credits ? (
                   <span className="font-medium text-destructive">{errors.reward_credits}</span>
                 ) : (
-                  "Minimum 5 credits. Refunded automatically if cancelled before completion."
+                  <>
+                    Suggested: Tiny 15m (5–15) • Standard (15–40) • Team-Up (40–120).{" "}
+                    {rewardCredits >= 5 ? (
+                      <span className="font-semibold text-foreground">
+                        {rewardCredits} held now • helper receives{" "}
+                        {calculateNetPayout(rewardCredits)} (5% fee:{" "}
+                        {calculatePlatformFee(rewardCredits)}).
+                      </span>
+                    ) : null}
+                  </>
                 )}
               </p>
             </div>
@@ -341,16 +367,32 @@ export function PostQuestForm() {
             </div>
           </div>
 
-          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium">
-            <input
-              type="checkbox"
-              name="is_campus_only"
-              checked={isCampusOnly}
-              onChange={(e) => setIsCampusOnly(e.target.checked)}
-              className="h-4 w-4 accent-indigo-600"
-            />
-            <span>🎓 Campus Verified Only (only verified .edu students can see & apply)</span>
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <label
+              className={
+                canPostCampusOnly
+                  ? "flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl bg-accent p-4 text-sm font-semibold text-accent-foreground"
+                  : "flex min-h-[48px] cursor-not-allowed items-center gap-3 rounded-xl border bg-muted/60 p-4 text-sm font-semibold text-muted-foreground"
+              }
+            >
+              <input
+                type="checkbox"
+                name="is_campus_only"
+                checked={canPostCampusOnly ? isCampusOnly : false}
+                disabled={!canPostCampusOnly}
+                onChange={(e) => setIsCampusOnly(e.target.checked)}
+                className="h-4 w-4 accent-[hsl(var(--success))]"
+              />
+              <span>
+                Campus Verified Only (only verified .edu students can see &amp; apply)
+              </span>
+            </label>
+            {!canPostCampusOnly ? (
+              <p className="text-xs text-muted-foreground">
+                Requires a school/education email (.edu / .edu.ph) to post Campus-Only quests.
+              </p>
+            ) : null}
+          </div>
 
           {statusMessage ? (
             <div role="status" aria-live="polite" className="rounded-xl border bg-muted p-3 text-sm">
@@ -358,9 +400,11 @@ export function PostQuestForm() {
             </div>
           ) : null}
 
-          <Button type="submit" size="lg" disabled={submitting}>
-            {submitting ? "Publishing Quest..." : "Launch SideQuest"}
-          </Button>
+          <div className="flex justify-end border-t pt-4">
+            <Button type="submit" size="lg" disabled={submitting} className="w-full sm:w-auto">
+              {submitting ? "Publishing Quest..." : "Launch SideQuest"}
+            </Button>
+          </div>
         </form>
       </CardContent>
     </Card>
