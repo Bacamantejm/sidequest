@@ -4,11 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ChevronDown,
+  Clock,
+  GraduationCap,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -125,28 +129,6 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {!sidebarOpen ? (
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-expanded={false}
-              aria-controls="desktop-quest-filters"
-              className={cn(
-                "sq-drawer-in hidden h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors lg:inline-flex",
-                hasAnyFilter
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-input bg-card text-foreground hover:bg-muted",
-              )}
-            >
-              <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Show Filters</span>
-              {activeExtraFilterCount > 0 || selectedCategory !== "all" ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground">
-                  {activeExtraFilterCount + (selectedCategory !== "all" ? 1 : 0)}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
           <p
             className="font-mono text-xs font-semibold tabular-nums text-muted-foreground"
             role="status"
@@ -160,11 +142,13 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
       {/* Responsive layout: collapsible sticky left filter sidebar on desktop, compact top bar on mobile/tablet */}
       <div
         className={cn(
-          "flex flex-col gap-5",
-          sidebarOpen && "lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6",
+          "flex flex-col gap-5 lg:grid lg:items-start lg:gap-6",
+          sidebarOpen
+            ? "lg:grid-cols-[260px_minmax(0,1fr)]"
+            : "lg:grid-cols-[56px_minmax(0,1fr)]",
         )}
       >
-        {/* Desktop Sticky Collapsible Sidebar */}
+        {/* Desktop Sticky Collapsible Sidebar (Expanded or Slim Icon Rail) */}
         {sidebarOpen ? (
           <aside
             id="desktop-quest-filters"
@@ -331,7 +315,107 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             </div>
           </div>
         </aside>
-        ) : null}
+        ) : (
+          <aside
+            id="desktop-quest-filters"
+            aria-label="Collapsed quest filters"
+            className="hidden flex-col items-center gap-2 rounded-2xl border bg-card p-2 shadow-soft lg:sticky lg:top-20 lg:flex"
+          >
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-expanded={false}
+              aria-label="Expand filters sidebar"
+              title="Expand filters"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-primary transition-colors hover:bg-primary/10"
+            >
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(true);
+                window.setTimeout(() => document.getElementById("quest-search-desktop")?.focus(), 40);
+              }}
+              aria-label="Search quests"
+              title="Search quests"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors",
+                search.trim().length > 0
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <span className="h-px w-6 bg-border" aria-hidden="true" />
+
+            <button
+              type="button"
+              aria-pressed={campusOnly}
+              onClick={() => setCampusOnly((v) => !v)}
+              aria-label="Toggle Campus Verified"
+              title="Campus Verified"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors",
+                campusOnly
+                  ? "sq-chip-active border-accent-foreground/20 bg-accent text-accent-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={teamUpOnly}
+              onClick={() => setTeamUpOnly((v) => !v)}
+              aria-label="Toggle Team-Up Quests"
+              title="Team-Up Quests"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors",
+                teamUpOnly
+                  ? "sq-chip-active border-primary/30 bg-primary/10 text-primary"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={tiny15Only}
+              onClick={() => setTiny15Only((v) => !v)}
+              aria-label="Toggle Tiny 15-Min Jobs"
+              title="Tiny 15-Min Jobs"
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors",
+                tiny15Only
+                  ? "sq-chip-active border-amber-600/20 bg-secondary text-secondary-foreground"
+                  : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            {hasAnyFilter ? (
+              <>
+                <span className="h-px w-6 bg-border" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  aria-label="Reset all filters"
+                  title="Reset filters"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-destructive transition-colors hover:bg-destructive/10"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : null}
+          </aside>
+        )}
 
         {/* Main Column: Mobile Top Filters + Quest Cards Grid */}
         <div className="flex min-w-0 flex-col gap-5">
