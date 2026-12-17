@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import {
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
 import {
   QUEST_CATEGORIES,
   QUEST_CATEGORY_MAP,
@@ -30,6 +38,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
   const [teamUpOnly, setTeamUpOnly] = React.useState(false);
   const [tiny15Only, setTiny15Only] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(true);
   const [launchedQuestId, setLaunchedQuestId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -115,38 +124,80 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             Filter by category, Treat Jar reward, or 15-minute micro-missions.
           </p>
         </div>
-        <p
-          className="font-mono text-xs font-semibold tabular-nums text-muted-foreground"
-          role="status"
-          aria-live="polite"
-        >
-          Showing {filteredQuests.length} {filteredQuests.length === 1 ? "quest" : "quests"}
-        </p>
+        <div className="flex items-center gap-3">
+          {!sidebarOpen ? (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-expanded={false}
+              aria-controls="desktop-quest-filters"
+              className={cn(
+                "sq-drawer-in hidden h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors lg:inline-flex",
+                hasAnyFilter
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-input bg-card text-foreground hover:bg-muted",
+              )}
+            >
+              <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Show Filters</span>
+              {activeExtraFilterCount > 0 || selectedCategory !== "all" ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-bold text-primary-foreground">
+                  {activeExtraFilterCount + (selectedCategory !== "all" ? 1 : 0)}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
+          <p
+            className="font-mono text-xs font-semibold tabular-nums text-muted-foreground"
+            role="status"
+            aria-live="polite"
+          >
+            Showing {filteredQuests.length} {filteredQuests.length === 1 ? "quest" : "quests"}
+          </p>
+        </div>
       </div>
 
-      {/* Responsive layout: sticky left filter sidebar on desktop, compact top bar on mobile/tablet */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
-        {/* Desktop Sticky Sidebar */}
-        <aside
-          aria-label="Quest filters"
-          className="hidden rounded-2xl border bg-card p-4 shadow-soft lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4"
-        >
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              Filters
-            </span>
-            {hasAnyFilter ? (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
-              >
-                <X className="h-3 w-3" aria-hidden="true" />
-                Reset
-              </button>
-            ) : null}
-          </div>
+      {/* Responsive layout: collapsible sticky left filter sidebar on desktop, compact top bar on mobile/tablet */}
+      <div
+        className={cn(
+          "flex flex-col gap-5",
+          sidebarOpen && "lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6",
+        )}
+      >
+        {/* Desktop Sticky Collapsible Sidebar */}
+        {sidebarOpen ? (
+          <aside
+            id="desktop-quest-filters"
+            aria-label="Quest filters"
+            className="sq-drawer-in hidden rounded-2xl border bg-card p-4 shadow-soft lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                Filters
+              </span>
+              <div className="flex items-center gap-1">
+                {hasAnyFilter ? (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                    Reset
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label="Collapse filters sidebar"
+                  title="Collapse filters"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
           <div className="relative">
             <label htmlFor="quest-search-desktop" className="visually-hidden">
@@ -280,6 +331,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             </div>
           </div>
         </aside>
+        ) : null}
 
         {/* Main Column: Mobile Top Filters + Quest Cards Grid */}
         <div className="flex min-w-0 flex-col gap-5">
