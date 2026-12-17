@@ -183,7 +183,44 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
           </span>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          {/* Mobile & Tablet Standings Cards */}
+          <div className="divide-y md:hidden">
+            {leaderboard.map((entry, idx) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setSelected({ entry, rank: idx + 1 })}
+                className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-primary/5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="w-7 shrink-0 font-mono text-sm font-bold tabular-nums text-primary">
+                    #{idx + 1}
+                  </span>
+                  <UserAvatar
+                    name={entry.display_name}
+                    avatarUrl={entry.avatar_url}
+                    className="h-9 w-9 shrink-0 text-xs"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-sm font-bold">{entry.display_name}</span>
+                      {entry.is_campus_verified ? <Badge variant="accent">Verified</Badge> : null}
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">
+                      @{entry.username} • Lv. {entry.level} • {entry.weekly_quests_completed} quests
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1 font-mono text-xs font-bold tabular-nums text-primary">
+                  <span>{entry.weekly_xp} XP</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-left text-sm">
               <caption className="visually-hidden">
                 Weekly Neighbor Hero Leaderboard ranking top helpers by XP and quests completed

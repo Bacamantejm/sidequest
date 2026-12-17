@@ -474,7 +474,38 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
             </p>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile Transaction Cards */}
+              <div className="divide-y md:hidden">
+                {paginatedLedger.map((entry) => {
+                  const d = new Date(entry.created_at);
+                  return (
+                    <div key={entry.id} className="flex flex-col gap-1.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-foreground">{entry.description}</p>
+                        <span
+                          className={cn(
+                            "shrink-0 font-mono text-sm font-bold tabular-nums",
+                            entry.amount >= 0 ? "text-success" : "text-destructive",
+                          )}
+                        >
+                          {entry.amount >= 0 ? `+${entry.amount}` : entry.amount}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <Badge variant="outline" className="text-[10px]">
+                          {LEDGER_TYPE_LABELS[entry.entry_type]}
+                        </Badge>
+                        <span className="font-mono">
+                          {d.toLocaleDateString()} • Bal: {entry.balance_after}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

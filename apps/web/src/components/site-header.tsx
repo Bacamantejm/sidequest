@@ -1038,12 +1038,31 @@ export function SiteHeader({
         >
           <div className="min-h-0">
             <div className="flex flex-col gap-2 px-4 py-4">
-              <Link
-                href="/rewards"
-                className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium hover:bg-muted"
-              >
-                Treat Shop
-              </Link>
+              {!isAdmin ? (
+                <Link
+                  href="/rewards"
+                  className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium hover:bg-muted"
+                >
+                  Treat Shop
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/admin"
+                    className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-primary hover:bg-primary/10"
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    {isSuperAdmin ? "Super Admin Console" : "Admin Console"}
+                  </Link>
+                  <Link
+                    href="/wallet"
+                    className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium hover:bg-muted"
+                  >
+                    <Wallet className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                    Platform Transactions
+                  </Link>
+                </>
+              )}
               {showModeration ? (
                 <Link
                   href="/moderation"
@@ -1079,16 +1098,29 @@ export function SiteHeader({
             active={isActive(pathname, "/leaderboard")}
           />
           <li className="flex justify-center">
-            <Link
-              href="/quests/new"
-              aria-label="Post Quest"
-              className={cn(
-                "-mt-5 mb-2 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow transition-transform duration-200 active:scale-90",
-                isActive(pathname, "/quests/new") && "ring-4 ring-primary/20",
-              )}
-            >
-              <PlusCircle className="h-6 w-6" aria-hidden="true" />
-            </Link>
+            {isAdmin ? (
+              <Link
+                href="/admin"
+                aria-label={isSuperAdmin ? "Super Admin Console" : "Admin Console"}
+                className={cn(
+                  "-mt-5 mb-2 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow transition-transform duration-200 active:scale-90",
+                  isActive(pathname, "/admin") && "ring-4 ring-primary/20",
+                )}
+              >
+                <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+              </Link>
+            ) : (
+              <Link
+                href="/quests/new"
+                aria-label="Post Quest"
+                className={cn(
+                  "-mt-5 mb-2 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow transition-transform duration-200 active:scale-90",
+                  isActive(pathname, "/quests/new") && "ring-4 ring-primary/20",
+                )}
+              >
+                <PlusCircle className="h-6 w-6" aria-hidden="true" />
+              </Link>
+            )}
           </li>
           <MobileTab
             href="/profile"

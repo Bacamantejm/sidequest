@@ -210,7 +210,42 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
             </p>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile Transaction Cards */}
+              <div className="divide-y md:hidden">
+                {paginated.map((entry) => {
+                  const d = new Date(entry.created_at);
+                  return (
+                    <div key={entry.id} className="flex flex-col gap-2 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold">{entry.userDisplayName}</p>
+                          <p className="truncate text-xs text-muted-foreground">@{entry.username}</p>
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 font-mono text-sm font-bold tabular-nums",
+                            entry.amount >= 0 ? "text-success" : "text-destructive",
+                          )}
+                        >
+                          {entry.amount >= 0 ? `+${entry.amount}` : entry.amount}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-foreground">{entry.description}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <Badge variant="outline" className="text-[10px]">
+                          {LEDGER_TYPE_LABELS[entry.entry_type]}
+                        </Badge>
+                        <span className="font-mono">
+                          {d.toLocaleDateString()} • Bal: {entry.balance_after}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
