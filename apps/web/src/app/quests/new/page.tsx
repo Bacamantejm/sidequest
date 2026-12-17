@@ -20,7 +20,7 @@ export default async function NewQuestPage() {
   if (!session.userId) {
     redirect("/auth/login?next=%2Fquests%2Fnew&reason=post-quest");
   }
-  const isAdmin = isAdminRole(session.demoUser?.role);
+  const isAdmin = isAdminRole(session.demoUser?.role ?? session.profile?.role);
   const canPostCampusOnly = Boolean(
     session.profile?.is_campus_verified ||
       (session.demoUser ? isCampusEmailDomain(session.demoUser.email) : false),

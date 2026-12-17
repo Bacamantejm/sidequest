@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
-import { getCurrentSession } from "@/lib/supabase/server";
+import { getAdminActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
 import { getAuditLogs, getSystemSettings } from "@/lib/admin-store";
 import { listAllDemoAccounts } from "@/lib/demo-store";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const session = await getCurrentSession();
-  const actor = session.demoUser;
+  const actor = session.demoUser ?? (await getAdminActorFromSupabase());
 
   if (!actor || !isAdminRole(actor.role)) {
     return (

@@ -3,7 +3,7 @@ import { getAdminActorFromRequest } from "@/lib/admin-auth";
 import { getAuditLogs, updateSystemSettings } from "@/lib/admin-store";
 
 export async function POST(request: Request) {
-  const actor = getAdminActorFromRequest(request);
+  const actor = await getAdminActorFromRequest(request);
   if (!actor || actor.role !== "super_admin") {
     return NextResponse.json(
       { error: "Forbidden: Only Super Admin can update global system settings." },

@@ -14,7 +14,7 @@ import {
 } from "@/lib/demo-store";
 
 export async function POST(request: Request) {
-  const actor = getAdminActorFromRequest(request);
+  const actor = await getAdminActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: "Forbidden: Administrator access required." }, { status: 403 });
   }
