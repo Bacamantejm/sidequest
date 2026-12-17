@@ -171,12 +171,20 @@ const SEEDED_ACCOUNTS: Array<{
 ];
 
 function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
+  const isInitialBootstrap = accounts.length === 0;
   let changed = false;
   for (const seed of SEEDED_ACCOUNTS) {
+    const isCoreAdmin =
+      seed.id === "00000000-0000-0000-0000-000000000001" ||
+      seed.id === "00000000-0000-0000-0000-000000000002";
     const existing = accounts.find(
       (a) => a.id === seed.id || a.email.toLowerCase() === seed.email,
     );
     if (!existing) {
+      // Only seed non-admin sample accounts on initial bootstrap so removed users stay removed
+      if (!isInitialBootstrap && !isCoreAdmin) {
+        continue;
+      }
       accounts.push({
         id: seed.id,
         email: seed.email,
@@ -659,8 +667,11 @@ export function removeDemoAccount(
   const idx = accounts.findIndex((a) => a.id === targetUserId);
   if (idx === -1) return { error: "User not found." };
   const target = accounts[idx]!;
-  if (target.id === actor.id) {
+  if (target.id === actor.id || target.email.toLowerCase() === actor.email.toLowerCase()) {
     return { error: "You cannot remove your own active account." };
+  }
+  if (normalizeRole(target.role) === "super_admin") {
+    return { error: "The Super Admin account is protected and cannot be removed." };
   }
   if (normalizeRole(target.role) !== "user" && actor.role !== "super_admin") {
     return { error: "Only Super Admin can remove an administrator account." };

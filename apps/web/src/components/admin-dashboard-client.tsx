@@ -551,7 +551,9 @@ export function AdminDashboardClient({
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Edit</span>
                       </Button>
-                      {u.id !== actor.id ? (
+                      {u.id !== actor.id &&
+                      u.email.toLowerCase() !== actor.email.toLowerCase() &&
+                      u.role !== "super_admin" ? (
                         <>
                           <Button
                             size="sm"
@@ -696,7 +698,9 @@ export function AdminDashboardClient({
                               <Pencil className="h-3 w-3" aria-hidden="true" />
                               <span>Edit</span>
                             </Button>
-                            {u.id !== actor.id ? (
+                            {u.id !== actor.id &&
+                            u.email.toLowerCase() !== actor.email.toLowerCase() &&
+                            u.role !== "super_admin" ? (
                               <>
                                 <Button
                                   size="sm"
