@@ -50,9 +50,31 @@ const SECONDARY_PROVIDERS: { id: Provider; label: string; icon: React.ReactNode 
   },
 ];
 
-export function AuthForm() {
+function safeNextPath(next?: string): string {
+  if (
+    !next ||
+    !next.startsWith("/") ||
+    next.startsWith("//") ||
+    next.startsWith("/\\") ||
+    next.startsWith("/auth")
+  ) {
+    return "/";
+  }
+  return next;
+}
+
+export function AuthForm({
+  next,
+  notice,
+  initialMode = "signin",
+}: {
+  next?: string;
+  notice?: string;
+  initialMode?: "signin" | "signup";
+} = {}) {
   const router = useRouter();
-  const [mode, setMode] = React.useState<"signin" | "signup">("signin");
+  const redirectPath = safeNextPath(next);
+  const [mode, setMode] = React.useState<"signin" | "signup">(initialMode);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
@@ -92,7 +114,7 @@ export function AuthForm() {
       setConfirmPassword("");
       return true;
     }
-    router.push("/");
+    router.push(redirectPath);
     router.refresh();
     return true;
   };
@@ -137,7 +159,7 @@ export function AuthForm() {
         if (error) {
           setStatus({ text: error.message, isError: true });
         } else {
-          router.push("/");
+          router.push(redirectPath);
           router.refresh();
         }
       } else {
@@ -182,7 +204,10 @@ export function AuthForm() {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo:
+            redirectPath === "/"
+              ? `${window.location.origin}/auth/callback`
+              : `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectPath)}`,
           skipBrowserRedirect: true,
         },
       });
@@ -240,6 +265,14 @@ export function AuthForm() {
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {notice ? (
+            <div
+              role="status"
+              className="rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-center text-sm font-medium text-primary"
+            >
+              {notice}
+            </div>
+          ) : null}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {mode === "signup" ? (
               <>

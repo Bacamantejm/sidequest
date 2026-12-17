@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { isCampusEmailDomain } from "@sidequest/shared";
 import { getCurrentSession } from "@/lib/supabase/server";
@@ -16,6 +17,9 @@ export const dynamic = "force-dynamic";
 
 export default async function NewQuestPage() {
   const session = await getCurrentSession();
+  if (!session.userId) {
+    redirect("/auth/login?next=%2Fquests%2Fnew&reason=post-quest");
+  }
   const isAdmin = isAdminRole(session.demoUser?.role);
   const canPostCampusOnly = Boolean(
     session.profile?.is_campus_verified ||
