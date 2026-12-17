@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
-import { DEMO_USER_COOKIE, type DemoUser } from "@/lib/demo-auth";
+import { DEMO_USER_COOKIE, isAdminRole, type DemoUser } from "@/lib/demo-auth";
 import { verifyDemoUserCookie } from "@/lib/demo-session";
-import { getDemoAccountById } from "@/lib/demo-store";
 import {
-  getNotificationsSnapshot,
+  approveDemoAccount,
+  getDemoAccountById,
+  rejectDemoAccount,
+} from "@/lib/demo-store";
+import {
+  getNotificationsForActor,
   markAllNotificationsRead,
   markNotificationRead,
   respondToConnectNotification,
 } from "@/lib/demo-notifications";
+import { getSupportThreadsForActor } from "@/lib/support-chat-store";
 
 function getDemoUserFromRequest(request: Request): DemoUser | null {
   const cookieHeader = request.headers.get("cookie") || "";
@@ -20,9 +25,13 @@ function getDemoUserFromRequest(request: Request): DemoUser | null {
 export async function GET(request: Request) {
   const user = getDemoUserFromRequest(request);
   if (!user) {
-    return NextResponse.json({ notifications: [], threads: [] }, { status: 200 });
+    return NextResponse.json({ notifications: [], threads: [], supportThreads: [] }, { status: 200 });
   }
-  return NextResponse.json(getNotificationsSnapshot(user.id));
+  const snap = getNotificationsForActor(user);
+  return NextResponse.json({
+    ...snap,
+    supportThreads: getSupportThreadsForActor(user),
+  });
 }
 
 export async function POST(request: Request) {
@@ -31,23 +40,65 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  let body: { action?: string; notificationId?: string; decision?: string };
+  let body: {
+    action?: string;
+    notificationId?: string;
+    targetUserId?: string;
+    decision?: string;
+  };
   try {
     body = (await request.json()) as {
       action?: string;
       notificationId?: string;
+      targetUserId?: string;
       decision?: string;
     };
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
+  if (body.action === "respond_approval" && body.targetUserId) {
+    if (!isAdminRole(user.role)) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+    const res =
+      body.decision === "approved"
+        ? approveDemoAccount(user, body.targetUserId)
+        : rejectDemoAccount(user, body.targetUserId);
+    if (res.error) {
+      return NextResponse.json({ error: res.error }, { status: 400 });
+    }
+    const snap = getNotificationsForActor(user);
+    return NextResponse.json({
+      ...snap,
+      supportThreads: getSupportThreadsForActor(user),
+    });
+  }
+
   if (body.action === "mark_all_read") {
-    return NextResponse.json(markAllNotificationsRead(user.id));
+    if (isAdminRole(user.role)) {
+      return NextResponse.json({
+        ...getNotificationsForActor(user),
+        supportThreads: getSupportThreadsForActor(user),
+      });
+    }
+    return NextResponse.json({
+      ...markAllNotificationsRead(user.id),
+      supportThreads: getSupportThreadsForActor(user),
+    });
   }
 
   if (body.action === "mark_read" && body.notificationId) {
-    return NextResponse.json(markNotificationRead(user.id, body.notificationId));
+    if (isAdminRole(user.role)) {
+      return NextResponse.json({
+        ...getNotificationsForActor(user),
+        supportThreads: getSupportThreadsForActor(user),
+      });
+    }
+    return NextResponse.json({
+      ...markNotificationRead(user.id, body.notificationId),
+      supportThreads: getSupportThreadsForActor(user),
+    });
   }
 
   if (
@@ -55,9 +106,10 @@ export async function POST(request: Request) {
     body.notificationId &&
     (body.decision === "accepted" || body.decision === "declined")
   ) {
-    return NextResponse.json(
-      respondToConnectNotification(user.id, body.notificationId, body.decision),
-    );
+    return NextResponse.json({
+      ...respondToConnectNotification(user.id, body.notificationId, body.decision),
+      supportThreads: getSupportThreadsForActor(user),
+    });
   }
 
   return NextResponse.json({ error: "Unsupported action." }, { status: 400 });

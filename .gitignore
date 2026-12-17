@@ -40,3 +40,4 @@ supabase/.temp
 .demo-quests.json
 .demo-notifications.json
 .demo-admin.json
+.demo-support-chat.json

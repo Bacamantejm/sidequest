@@ -2,8 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
+import { isAdminRole, type DemoUser } from "@/lib/demo-auth";
+import { listAllDemoAccounts } from "@/lib/demo-store";
+import { getAuditLogs } from "@/lib/admin-store";
 
 export type NotificationKind =
+  | "registration_approval"
   | "skill_swap"
   | "teach_offer"
   | "connect_request"
@@ -23,6 +27,7 @@ export interface DemoNotification {
   questId?: string;
   questTitle?: string;
   offerSummary?: string;
+  targetUserId?: string;
   read: boolean;
   connectStatus?: ConnectStatus;
   createdAt: string;
@@ -176,6 +181,52 @@ export function getNotificationsSnapshot(userId: string): {
     threads: store.threads
       .filter((t) => t.userId === userId)
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
+  };
+}
+
+export function getNotificationsForActor(actor: DemoUser): {
+  notifications: DemoNotification[];
+  threads: DemoChatThread[];
+} {
+  if (!isAdminRole(actor.role)) {
+    return getNotificationsSnapshot(actor.id);
+  }
+
+  const pendingUsers = listAllDemoAccounts().filter((u) => u.approvalStatus === "pending");
+  const pendingNotifs: DemoNotification[] = pendingUsers.map((u) => ({
+    id: `approval-${u.id}`,
+    userId: actor.id,
+    kind: "registration_approval",
+    actorName: u.displayName,
+    actorUsername: u.username,
+    title: "New account awaiting approval",
+    body: `${u.email}${u.campusName ? ` • ${u.campusName}` : ""}${
+      u.bio ? ` — "${u.bio}"` : ""
+    }`,
+    offerSummary: "Verify Account Safety",
+    targetUserId: u.id,
+    read: false,
+    connectStatus: "pending",
+    createdAt: u.createdAt,
+  }));
+
+  const recentAdminEvents: DemoNotification[] = getAuditLogs(8)
+    .filter((log) => log.action !== "USER_REGISTERED_PENDING")
+    .map((log) => ({
+      id: `audit-${log.id}`,
+      userId: actor.id,
+      kind: "system",
+      actorName: log.actorEmail,
+      actorUsername: log.actorRole,
+      title: log.action.replaceAll("_", " "),
+      body: log.details,
+      read: true,
+      createdAt: log.timestamp,
+    }));
+
+  return {
+    notifications: [...pendingNotifs, ...recentAdminEvents],
+    threads: [],
   };
 }
 

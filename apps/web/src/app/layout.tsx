@@ -88,7 +88,7 @@ export default async function RootLayout({
             <PageTransition>{children}</PageTransition>
           </MaintenanceGate>
         </main>
-        <SiteFooter />
+        <SiteFooter isSuperAdmin={userRole === "super_admin"} />
       </body>
     </html>
   );

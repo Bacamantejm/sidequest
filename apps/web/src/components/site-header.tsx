@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import type { DemoChatThread, DemoNotification } from "@/lib/demo-notifications";
+import type { SupportThread } from "@/lib/support-chat-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
@@ -67,6 +68,7 @@ export function SiteHeader({
   const [notifTab, setNotifTab] = useState<"all" | "unread">("all");
   const [notifications, setNotifications] = useState<DemoNotification[]>([]);
   const [threads, setThreads] = useState<DemoChatThread[]>([]);
+  const [supportThreads, setSupportThreads] = useState<SupportThread[]>([]);
   const [scrolled, setScrolled] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
 
@@ -98,12 +100,21 @@ export function SiteHeader({
     let cancelled = false;
     fetch("/api/notifications")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: { notifications?: DemoNotification[]; threads?: DemoChatThread[] } | null) => {
-        if (!cancelled && data) {
-          setNotifications(data.notifications ?? []);
-          setThreads(data.threads ?? []);
-        }
-      })
+      .then(
+        (
+          data: {
+            notifications?: DemoNotification[];
+            threads?: DemoChatThread[];
+            supportThreads?: SupportThread[];
+          } | null,
+        ) => {
+          if (!cancelled && data) {
+            setNotifications(data.notifications ?? []);
+            setThreads(data.threads ?? []);
+            setSupportThreads(data.supportThreads ?? []);
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -138,13 +149,23 @@ export function SiteHeader({
     const data = (await res.json()) as {
       notifications?: DemoNotification[];
       threads?: DemoChatThread[];
+      supportThreads?: SupportThread[];
     };
     if (data.notifications) setNotifications(data.notifications);
     if (data.threads) setThreads(data.threads);
+    if (data.supportThreads) setSupportThreads(data.supportThreads);
   };
 
+  const showModeration = Boolean(isModerator) || !isConfigured;
+  const isSuperAdmin = userRole === "super_admin";
+  const isAdmin = userRole === "super_admin" || userRole === "admin";
+
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
-  const unreadThreadCount = threads.filter((t) => t.unread).length;
+  const unreadSupportCount = supportThreads.filter((t) =>
+    isAdmin ? t.unreadByAdmin : t.unreadByUser,
+  ).length;
+  const unreadThreadCount =
+    threads.filter((t) => t.unread).length + unreadSupportCount;
   const visibleNotifs =
     notifTab === "unread" ? notifications.filter((n) => !n.read) : notifications;
 
@@ -155,15 +176,16 @@ export function SiteHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const showModeration = Boolean(isModerator) || !isConfigured;
-  const isSuperAdmin = userRole === "super_admin";
-  const isAdmin = userRole === "super_admin" || userRole === "admin";
-
   const desktopNavItems: NavItem[] = [
     { href: "/", label: "Quest Board", icon: LayoutGrid },
-    { href: "/rewards", label: "Treat Shop", icon: Sparkles },
+    ...(!isSuperAdmin ? [{ href: "/rewards", label: "Treat Shop", icon: Sparkles }] : []),
     { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin Console", icon: ShieldCheck }] : []),
+    ...(isAdmin
+      ? [
+          { href: "/support", label: "Support Inbox", icon: MessageCircle },
+          { href: "/admin", label: "Admin Console", icon: ShieldCheck },
+        ]
+      : []),
   ];
 
   const hideChrome = pathname.startsWith("/auth");
@@ -220,7 +242,7 @@ export function SiteHeader({
               );
             })}
 
-            {typeof creditsBalance === "number" ? (
+            {!isSuperAdmin && typeof creditsBalance === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet">
                 <Badge
                   variant="secondary"
@@ -254,7 +276,7 @@ export function SiteHeader({
 
           {/* Right-side Facebook-style cluster (Messages, Notifications, Avatar+Chevron) + Mobile controls */}
           <div className="flex items-center gap-2">
-            {typeof creditsBalance === "number" ? (
+            {!isSuperAdmin && typeof creditsBalance === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet" className="md:hidden">
                 <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
                   {creditsBalance} Cr
@@ -337,28 +359,65 @@ export function SiteHeader({
 
                 {/* Messages Popover */}
                 {openPanel === "messages" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-88">
+                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
                     <div className="flex items-center justify-between border-b pb-2.5">
                       <div>
-                        <h3 className="text-sm font-bold">Safe Talk Box</h3>
+                        <h3 className="text-sm font-bold">
+                          {isAdmin ? "Admin Support & User Chats" : "Messages & Support"}
+                        </h3>
                         <p className="text-[11px] text-muted-foreground">
-                          Active quest chats &amp; skill-swap threads
+                          {isAdmin
+                            ? "See all user messages (even unread) & reply directly"
+                            : "Admin support & active quest Safe Talk Box"}
                         </p>
                       </div>
                       <Link
-                        href="/"
+                        href="/support"
                         onClick={() => setOpenPanel("none")}
                         className="text-xs font-semibold text-primary hover:underline"
                       >
-                        Browse Quests
+                        Open Inbox →
                       </Link>
                     </div>
                     <div className="mt-2 flex max-h-80 flex-col gap-1.5 overflow-y-auto">
-                      {threads.length === 0 ? (
-                        <p className="py-6 text-center text-xs text-muted-foreground">
-                          No active quest chats yet. Accept a skill swap or apply to a quest!
-                        </p>
-                      ) : (
+                      {supportThreads.map((st) => {
+                        const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;
+                        const last = st.messages[st.messages.length - 1];
+                        return (
+                          <Link
+                            key={st.id}
+                            href={`/support?thread=${st.id}`}
+                            onClick={() => setOpenPanel("none")}
+                            className={cn(
+                              "flex items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-muted/70",
+                              unread && "bg-primary/5",
+                            )}
+                          >
+                            <UserAvatar
+                              name={isAdmin ? st.userName : "Admin Support"}
+                              className="h-9 w-9 shrink-0 text-xs"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate text-xs font-bold text-foreground">
+                                  {isAdmin ? st.userName : "SideQuest Admin Support"}
+                                </span>
+                                {unread ? (
+                                  <span className="h-2 w-2 shrink-0 rounded-full bg-red-600" />
+                                ) : null}
+                              </div>
+                              <p className="truncate text-[11px] font-medium text-primary">
+                                {isAdmin ? `@${st.userUsername} • ${st.subject}` : st.subject}
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {last ? last.content : "Start chatting..."}
+                              </p>
+                            </div>
+                          </Link>
+                        );
+                      })}
+
+                      {!isAdmin &&
                         threads.map((thread) => (
                           <Link
                             key={thread.id}
@@ -387,8 +446,22 @@ export function SiteHeader({
                               </p>
                             </div>
                           </Link>
-                        ))
-                      )}
+                        ))}
+
+                      {supportThreads.length === 0 && (isAdmin || threads.length === 0) ? (
+                        <div className="py-6 text-center">
+                          <p className="text-xs text-muted-foreground">
+                            No messages yet.
+                          </p>
+                          <Link
+                            href="/support"
+                            onClick={() => setOpenPanel("none")}
+                            className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
+                          >
+                            Start a conversation in Support Chat →
+                          </Link>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 ) : null}
@@ -487,7 +560,44 @@ export function SiteHeader({
                                   {n.body}
                                 </p>
 
-                                {n.connectStatus === "pending" ? (
+                                {n.kind === "registration_approval" && n.targetUserId ? (
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void postNotifAction({
+                                          action: "respond_approval",
+                                          targetUserId: n.targetUserId,
+                                          decision: "approved",
+                                        })
+                                      }
+                                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90"
+                                    >
+                                      <Check className="h-3 w-3" aria-hidden="true" />
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void postNotifAction({
+                                          action: "respond_approval",
+                                          targetUserId: n.targetUserId,
+                                          decision: "rejected",
+                                        })
+                                      }
+                                      className="inline-flex h-7 items-center rounded-lg border bg-card px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                                    >
+                                      Reject
+                                    </button>
+                                    <Link
+                                      href="/admin"
+                                      onClick={() => setOpenPanel("none")}
+                                      className="ml-auto text-[11px] font-semibold text-primary hover:underline"
+                                    >
+                                      Admin Queue →
+                                    </Link>
+                                  </div>
+                                ) : n.connectStatus === "pending" ? (
                                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                                     <button
                                       type="button"

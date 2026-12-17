@@ -1,0 +1,359 @@
+"use client";
+
+import * as React from "react";
+import { CheckCircle2, MessageCircle, Plus, Send, ShieldCheck } from "lucide-react";
+import { isAdminRole, type DemoUser } from "@/lib/demo-auth";
+import type { AdminUserRecord } from "@/lib/demo-store";
+import type { SupportThread } from "@/lib/support-chat-store";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { Input } from "@/components/ui/input";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { cn } from "@/lib/utils";
+
+interface SupportChatClientProps {
+  actor: DemoUser;
+  initialThreads: SupportThread[];
+  directory: AdminUserRecord[];
+}
+
+export function SupportChatClient({
+  actor,
+  initialThreads,
+  directory,
+}: SupportChatClientProps) {
+  const actorIsAdmin = isAdminRole(actor.role);
+  const [threads, setThreads] = React.useState<SupportThread[]>(initialThreads);
+  const [selectedId, setSelectedId] = React.useState<string | null>(
+    initialThreads[0]?.id ?? null,
+  );
+  const [draft, setDraft] = React.useState("");
+  const [newTargetUserId, setNewTargetUserId] = React.useState<string>(directory[0]?.id ?? "");
+  const [startingNew, setStartingNew] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
+
+  const selectedThread = threads.find((t) => t.id === selectedId) ?? null;
+
+  // Read optional ?thread= query param on mount
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tid = params.get("thread");
+    if (tid && threads.some((t) => t.id === tid)) {
+      setSelectedId(tid);
+    }
+  }, [threads]);
+
+  // Poll every 5 seconds for real-time two-way updates
+  React.useEffect(() => {
+    const id = window.setInterval(async () => {
+      try {
+        const res = await fetch("/api/support-chat", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { threads?: SupportThread[] };
+        if (data.threads) setThreads(data.threads);
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const markRead = React.useCallback(async (threadId: string) => {
+    const res = await fetch("/api/support-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mark_read", threadId }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { threads?: SupportThread[] };
+    if (data.threads) setThreads(data.threads);
+  }, []);
+
+  React.useEffect(() => {
+    if (!selectedThread) return;
+    const isUnread = actorIsAdmin ? selectedThread.unreadByAdmin : selectedThread.unreadByUser;
+    if (isUnread) {
+      void markRead(selectedThread.id);
+    }
+  }, [selectedThread, actorIsAdmin, markRead]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    setSending(true);
+    try {
+      const payload = startingNew
+        ? {
+            action: "send",
+            targetUserId: newTargetUserId,
+            subject: "Direct Admin Support",
+            content: draft,
+          }
+        : {
+            action: "send",
+            threadId: selectedThread?.id,
+            content: draft,
+          };
+
+      const res = await fetch("/api/support-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        threads?: SupportThread[];
+        activeThreadId?: string;
+      };
+      if (data.threads) setThreads(data.threads);
+      if (data.activeThreadId) {
+        setSelectedId(data.activeThreadId);
+        setStartingNew(false);
+      }
+      setDraft("");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const toggleStatus = async (thread: SupportThread) => {
+    const nextStatus = thread.status === "open" ? "resolved" : "open";
+    const res = await fetch("/api/support-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_status", threadId: thread.id, status: nextStatus }),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { threads?: SupportThread[] };
+    if (data.threads) setThreads(data.threads);
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+      {/* Left Thread List */}
+      <Card className="flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-2 border-b p-4">
+          <div>
+            <h2 className="text-sm font-bold">
+              {actorIsAdmin ? "All User Support Threads" : "Admin Support Chat"}
+            </h2>
+            <p className="text-[11px] text-muted-foreground">
+              {threads.length} {threads.length === 1 ? "conversation" : "conversations"}
+            </p>
+          </div>
+          {actorIsAdmin && directory.length > 0 ? (
+            <Button
+              size="sm"
+              variant={startingNew ? "default" : "outline"}
+              onClick={() => setStartingNew((v) => !v)}
+              className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>New</span>
+            </Button>
+          ) : null}
+        </div>
+
+        <div className="flex max-h-[480px] flex-col divide-y overflow-y-auto">
+          {threads.length === 0 ? (
+            <p className="p-6 text-center text-xs text-muted-foreground">
+              No messages yet. Send a message to start a support conversation!
+            </p>
+          ) : (
+            threads.map((t) => {
+              const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
+              const lastMsg = t.messages[t.messages.length - 1];
+              const isSelected = !startingNew && selectedId === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setStartingNew(false);
+                    setSelectedId(t.id);
+                  }}
+                  className={cn(
+                    "flex w-full items-start gap-3 p-3.5 text-left transition-colors hover:bg-muted/60",
+                    isSelected && "bg-primary/5",
+                  )}
+                >
+                  <UserAvatar name={t.userName} className="h-9 w-9 shrink-0 text-xs" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-bold text-foreground">
+                        {actorIsAdmin ? t.userName : "SideQuest Admin Support"}
+                      </span>
+                      {unread ? (
+                        <span className="rounded-full bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                          NEW
+                        </span>
+                      ) : (
+                        <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                          {t.status}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="truncate text-[11px] font-medium text-primary">
+                      {actorIsAdmin ? `@${t.userUsername} • ${t.subject}` : t.subject}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {lastMsg ? lastMsg.content : "No messages yet"}
+                    </p>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </Card>
+
+      {/* Right Conversation Pane */}
+      <Card className="flex min-h-[460px] flex-col overflow-hidden">
+        {startingNew && actorIsAdmin ? (
+          <div className="flex flex-1 flex-col justify-between p-5">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 border-b pb-3">
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                <h3 className="text-base font-bold">Start Direct Chat with User</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Choose any user account to send a direct admin message (even if they haven&apos;t
+                messaged support yet).
+              </p>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-semibold">Select Recipient</label>
+                <CustomSelect
+                  id="support-target-user"
+                  variant="field"
+                  ariaLabel="Select user to message"
+                  className="sm:w-full"
+                  value={newTargetUserId}
+                  onChange={setNewTargetUserId}
+                  options={directory.map((u) => ({
+                    value: u.id,
+                    label: `${u.displayName} (@${u.username} • ${u.role})`,
+                  }))}
+                />
+              </div>
+            </div>
+
+            <form onSubmit={handleSend} className="mt-6 flex items-center gap-2 border-t pt-4">
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Write a message to this user..."
+                className="flex-1 rounded-xl"
+                required
+              />
+              <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
+                <Send className="h-4 w-4" aria-hidden="true" />
+                <span>Send</span>
+              </Button>
+            </form>
+          </div>
+        ) : selectedThread ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+              <div className="flex items-center gap-2.5">
+                <UserAvatar name={selectedThread.userName} className="h-9 w-9 text-xs" />
+                <div>
+                  <h3 className="text-sm font-bold">
+                    {actorIsAdmin ? selectedThread.userName : "SideQuest Admin Support"}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    {selectedThread.userEmail} • {selectedThread.subject}
+                  </p>
+                </div>
+              </div>
+              {actorIsAdmin ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void toggleStatus(selectedThread)}
+                  className="h-8 gap-1 rounded-xl text-xs"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {selectedThread.status === "open" ? "Mark Resolved" : "Reopen Thread"}
+                  </span>
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-muted/20 p-4">
+              {selectedThread.messages.map((m) => {
+                const isMine = m.senderId === actor.id;
+                const isAdminSender = isAdminRole(m.senderRole);
+                return (
+                  <div
+                    key={m.id}
+                    className={cn(
+                      "flex max-w-[82%] flex-col gap-1 rounded-2xl px-3.5 py-2.5 text-sm shadow-xs",
+                      isMine
+                        ? "self-end bg-primary text-primary-foreground"
+                        : "self-start border bg-card text-foreground",
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 text-[10px] opacity-80">
+                      <span className="font-bold">{m.senderName}</span>
+                      {isAdminSender ? (
+                        <span className="rounded bg-black/15 px-1.5 py-0.5 font-mono uppercase">
+                          {m.senderRole === "super_admin" ? "Super Admin" : "Admin"}
+                        </span>
+                      ) : null}
+                      <span>• {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    </div>
+                    <p className="leading-relaxed">{m.content}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSend} className="flex items-center gap-2 border-t bg-card p-3">
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={
+                  actorIsAdmin
+                    ? `Reply to ${selectedThread.userName}...`
+                    : "Message Admin Support..."
+                }
+                className="flex-1 rounded-xl"
+                required
+              />
+              <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
+                <Send className="h-4 w-4" aria-hidden="true" />
+                <span>Send</span>
+              </Button>
+            </form>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <MessageCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold">Need help from Admin?</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Start a direct support conversation with Super Admin &amp; Admins below.
+              </p>
+            </div>
+            <form onSubmit={handleSend} className="mt-2 flex w-full max-w-md items-center gap-2">
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Write your message to Admin Support..."
+                className="flex-1 rounded-xl"
+                required
+              />
+              <Button type="submit" disabled={sending} className="rounded-xl">
+                Send
+              </Button>
+            </form>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
 
-export function SiteFooter() {
+export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean }) {
   const pathname = usePathname() ?? "/";
   if (pathname.startsWith("/auth")) return null;
 
@@ -68,11 +68,13 @@ export function SiteFooter() {
                     Quest Board
                   </Link>
                 </li>
-                <li>
-                  <Link href="/quests/new" className="transition-colors hover:text-primary">
-                    Post a Quest
-                  </Link>
-                </li>
+                {!isSuperAdmin ? (
+                  <li>
+                    <Link href="/quests/new" className="transition-colors hover:text-primary">
+                      Post a Quest
+                    </Link>
+                  </li>
+                ) : null}
                 <li>
                   <Link href="/leaderboard" className="transition-colors hover:text-primary">
                     Neighbor Heroes
@@ -83,17 +85,30 @@ export function SiteFooter() {
 
             <div className="flex flex-col gap-2.5">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                Treat Jar
+                {isSuperAdmin ? "Oversight" : "Treat Jar"}
               </h3>
               <ul className="flex flex-col gap-2">
+                {!isSuperAdmin ? (
+                  <li>
+                    <Link href="/rewards" className="transition-colors hover:text-primary">
+                      Treat Shop
+                    </Link>
+                  </li>
+                ) : (
+                  <li>
+                    <Link href="/admin" className="transition-colors hover:text-primary">
+                      Admin Console
+                    </Link>
+                  </li>
+                )}
                 <li>
-                  <Link href="/rewards" className="transition-colors hover:text-primary">
-                    Treat Shop
+                  <Link href="/wallet" className="transition-colors hover:text-primary">
+                    {isSuperAdmin ? "Platform Transactions" : "Wallet & Ledger"}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/wallet" className="transition-colors hover:text-primary">
-                    Wallet &amp; Ledger
+                  <Link href="/support" className="transition-colors hover:text-primary">
+                    Support Chat
                   </Link>
                 </li>
               </ul>
