@@ -15,10 +15,12 @@ export default async function QuestDetailPage({
   const { id } = await params;
   const supabase = await createServerSupabaseClient();
 
-  let quest: Quest | undefined = getDemoQuestById(id);
-  let applications: QuestApplication[] = DEMO_APPLICATIONS.filter((a) => a.quest_id === id);
+  let quest: Quest | undefined = supabase ? undefined : getDemoQuestById(id);
+  let applications: QuestApplication[] = supabase
+    ? []
+    : DEMO_APPLICATIONS.filter((a) => a.quest_id === id);
   let participants: QuestParticipant[] = [];
-  let messages: QuestMessage[] = DEMO_MESSAGES.filter((m) => m.quest_id === id);
+  let messages: QuestMessage[] = supabase ? [] : DEMO_MESSAGES.filter((m) => m.quest_id === id);
   let currentUserId: string | null = null;
 
   if (supabase) {

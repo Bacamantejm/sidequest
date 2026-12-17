@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { isAdminRole } from "@/lib/demo-auth";
 import { getActorFromRequest } from "@/lib/admin-auth";
 import { listAllDemoAccounts } from "@/lib/demo-store";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
 import {
   deleteSupportThread,
   getSupportThreadsForActor,
@@ -19,10 +21,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
+  const allAccounts = isSupabaseConfigured()
+    ? await listSupabaseAdminUsers()
+    : listAllDemoAccounts();
   return NextResponse.json({
     threads: getSupportThreadsForActor(user),
     directory: isAdminRole(user.role)
-      ? listAllDemoAccounts().filter((u) => u.id !== user.id)
+      ? allAccounts.filter((u) => u.id !== user.id)
       : [],
   });
 }

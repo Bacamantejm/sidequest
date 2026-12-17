@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCurrentSession } from "@/lib/supabase/server";
+import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isAdminRole } from "@/lib/demo-auth";
 import { getAllPlatformLedgerEntries, getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { AdminTransactionsClient } from "@/components/admin-transactions-client";
+import { PaymongoTopUpCard } from "@/components/paymongo-topup-card";
 import { WalletClient } from "@/components/wallet-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,7 +18,8 @@ export const dynamic = "force-dynamic";
 
 export default async function WalletPage() {
   const session = await getCurrentSession();
-  const isAdmin = isAdminRole(session.demoUser?.role ?? session.profile?.role);
+  const actor = session.demoUser ?? (await getActorFromSupabase());
+  const isAdmin = isAdminRole(actor?.role ?? session.profile?.role);
 
   return (
     <div className="flex flex-col gap-6">
@@ -32,9 +35,14 @@ export default async function WalletPage() {
       </div>
 
       {isAdmin ? (
-        <AdminTransactionsClient entries={getAllPlatformLedgerEntries()} />
-      ) : session.demoUser ? (
-        <WalletClient initialSnapshot={getDemoWalletSnapshot(session.demoUser)} />
+        <AdminTransactionsClient
+          entries={isSupabaseConfigured() ? [] : getAllPlatformLedgerEntries()}
+        />
+      ) : actor ? (
+        <div className="flex flex-col gap-6">
+          <PaymongoTopUpCard />
+          <WalletClient initialSnapshot={getDemoWalletSnapshot(actor)} />
+        </div>
       ) : (
         <Card className="p-8 text-center">
           <p className="text-base font-bold">Sign in to view your Treat Jar Wallet</p>

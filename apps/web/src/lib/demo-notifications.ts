@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { isAdminRole, type DemoUser } from "@/lib/demo-auth";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 import { getAuditLogs } from "@/lib/admin-store";
 
@@ -84,6 +85,9 @@ function writeStore(store: NotificationsStore): void {
 
 function ensureUserSeed(userId: string): NotificationsStore {
   const store = readStore();
+  if (isSupabaseConfigured()) {
+    return store;
+  }
   const hasNotifs = store.notifications.some((n) => n.userId === userId);
   const hasThreads = store.threads.some((t) => t.userId === userId);
 

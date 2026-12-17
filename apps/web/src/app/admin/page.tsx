@@ -5,6 +5,8 @@ import { getAdminActorFromSupabase, getCurrentSession } from "@/lib/supabase/ser
 import { isAdminRole } from "@/lib/demo-auth";
 import { getAuditLogs, getSystemSettings } from "@/lib/admin-store";
 import { listAllDemoAccounts } from "@/lib/demo-store";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
 import { AdminDashboardClient } from "@/components/admin-dashboard-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,7 +73,9 @@ export default async function AdminPage() {
 
       <AdminDashboardClient
         actor={actor}
-        initialUsers={listAllDemoAccounts()}
+        initialUsers={
+          isSupabaseConfigured() ? await listSupabaseAdminUsers() : listAllDemoAccounts()
+        }
         initialSettings={getSystemSettings()}
         initialAuditLogs={getAuditLogs(100)}
       />

@@ -14,7 +14,8 @@ export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
   const supabase = await createServerSupabaseClient();
-  let leaderboard: LeaderboardEntry[] = DEMO_LEADERBOARD;
+  let leaderboard: LeaderboardEntry[] = supabase ? [] : DEMO_LEADERBOARD;
+  const spotlights = supabase ? {} : DEMO_HERO_SPOTLIGHTS;
 
   if (supabase) {
     const { data } = await supabase.rpc("get_weekly_neighbor_leaderboard", { p_limit: 20 });
@@ -39,7 +40,7 @@ export default async function LeaderboardPage() {
         </p>
       </section>
 
-      <LeaderboardClient leaderboard={leaderboard} spotlights={DEMO_HERO_SPOTLIGHTS} />
+      <LeaderboardClient leaderboard={leaderboard} spotlights={spotlights} />
 
       {/* Level-Up Badges */}
       <section aria-labelledby="badges-heading" className="flex flex-col gap-4">

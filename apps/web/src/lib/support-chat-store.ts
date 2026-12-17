@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { isAdminRole, type DemoUser, type UserRole } from "@/lib/demo-auth";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 
 export interface SupportMessage {
@@ -62,6 +63,9 @@ function writeThreads(threads: SupportThread[]): void {
 }
 
 function seedDefaultThreads(): SupportThread[] {
+  if (isSupabaseConfigured()) {
+    return [];
+  }
   const now = Date.now();
   const seeded: SupportThread[] = [
     {

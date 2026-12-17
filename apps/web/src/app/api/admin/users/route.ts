@@ -12,6 +12,8 @@ import {
   removeDemoAccount,
   toggleSuspendDemoAccount,
 } from "@/lib/demo-store";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { listSupabaseAdminUsers, runSupabaseAdminUserAction } from "@/lib/supabase/admin-users";
 
 export async function POST(request: Request) {
   const actor = await getAdminActorFromRequest(request);
@@ -30,6 +32,38 @@ export async function POST(request: Request) {
   const targetUserId = typeof body.userId === "string" ? body.userId : "";
   if (!targetUserId) {
     return NextResponse.json({ error: "Target userId is required." }, { status: 400 });
+  }
+
+  if (isSupabaseConfigured()) {
+    const mappedAction =
+      action === "approve"
+        ? "approve_user"
+        : action === "reject"
+          ? "reject_user"
+          : action === "assign_role"
+            ? "update_role"
+            : action === "update_details"
+              ? "edit_user"
+              : typeof action === "string"
+                ? action
+                : "";
+    const res = await runSupabaseAdminUserAction(actor, {
+      action: mappedAction,
+      targetUserId,
+      role: typeof body.role === "string" ? body.role : undefined,
+      reason: typeof body.reason === "string" ? body.reason : undefined,
+      newPassword: typeof body.newPassword === "string" ? body.newPassword : undefined,
+      displayName: typeof body.displayName === "string" ? body.displayName : undefined,
+      email: typeof body.email === "string" ? body.email : undefined,
+      campusName: typeof body.campusName === "string" ? body.campusName : undefined,
+      bio: typeof body.bio === "string" ? body.bio : undefined,
+    });
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    return NextResponse.json({
+      ok: true,
+      users: await listSupabaseAdminUsers(),
+      auditLogs: getAuditLogs(100),
+    });
   }
 
   if (action === "approve") {

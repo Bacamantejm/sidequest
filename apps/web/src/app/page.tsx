@@ -16,7 +16,7 @@ export default async function HomePage() {
   ]);
   const userRole = session.demoUser?.role ?? session.profile?.role ?? "user";
   const isAdmin = isAdminRole(userRole);
-  let quests: Quest[] = getAllDemoQuests();
+  let quests: Quest[] = supabase ? [] : getAllDemoQuests();
 
   if (supabase) {
     const { data } = await supabase
