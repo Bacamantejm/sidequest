@@ -77,10 +77,12 @@ export function AdminDashboardClient({
   // Suspend Account Modal state
   const [suspendTarget, setSuspendTarget] = React.useState<AdminUserRecord | null>(null);
   const [suspendReason, setSuspendReason] = React.useState("");
+  const [suspendOther, setSuspendOther] = React.useState(false);
 
   // Remove Account Modal state
   const [removeTarget, setRemoveTarget] = React.useState<AdminUserRecord | null>(null);
   const [removeReason, setRemoveReason] = React.useState("");
+  const [removeOther, setRemoveOther] = React.useState(false);
 
   // Settings draft state
   const [maintenanceMode, setMaintenanceMode] = React.useState(initialSettings.maintenanceMode);
@@ -1085,23 +1087,40 @@ export function AdminDashboardClient({
                   "Repeated no-shows",
                   "Harassment / abuse",
                   "Fake campus details",
-                ].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setSuspendReason(preset)}
-                    className="rounded-full border bg-muted/50 px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
-                  >
-                    {preset}
-                  </button>
-                ))}
+                ].map((preset) => {
+                  const selected = !suspendOther && suspendReason === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setSuspendOther(false);
+                        setSuspendReason(preset);
+                      }}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        selected
+                          ? "border-amber-700 bg-amber-600 font-semibold text-white shadow-sm"
+                          : "bg-muted/50 text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
+                  aria-pressed={suspendOther}
                   onClick={() => {
+                    setSuspendOther(true);
                     setSuspendReason("");
                     document.getElementById("suspend-reason")?.focus();
                   }}
-                  className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15"
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    suspendOther
+                      ? "border-amber-700 bg-amber-600 text-white shadow-sm"
+                      : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15"
+                  }`}
                 >
                   Others
                 </button>
@@ -1195,23 +1214,40 @@ export function AdminDashboardClient({
                   "Duplicate / spam account",
                   "User requested deletion",
                   "Severe policy violation",
-                ].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setRemoveReason(preset)}
-                    className="rounded-full border bg-muted/50 px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
-                  >
-                    {preset}
-                  </button>
-                ))}
+                ].map((preset) => {
+                  const selected = !removeOther && removeReason === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setRemoveOther(false);
+                        setRemoveReason(preset);
+                      }}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        selected
+                          ? "border-destructive bg-destructive font-semibold text-destructive-foreground shadow-sm"
+                          : "bg-muted/50 text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
+                  aria-pressed={removeOther}
                   onClick={() => {
+                    setRemoveOther(true);
                     setRemoveReason("");
                     document.getElementById("remove-reason")?.focus();
                   }}
-                  className="rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/15"
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    removeOther
+                      ? "border-destructive bg-destructive text-destructive-foreground shadow-sm"
+                      : "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                  }`}
                 >
                   Others
                 </button>

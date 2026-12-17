@@ -114,6 +114,11 @@ export function AuthForm({
       setConfirmPassword("");
       return true;
     }
+    try {
+      window.sessionStorage.setItem("sq_admin_tab_active", "1");
+    } catch {
+      // ignore storage access issues
+    }
     router.push(redirectPath);
     router.refresh();
     return true;
@@ -159,6 +164,11 @@ export function AuthForm({
         if (error) {
           setStatus({ text: error.message, isError: true });
         } else {
+          try {
+            window.sessionStorage.setItem("sq_admin_tab_active", "1");
+          } catch {
+            // ignore storage access issues
+          }
           router.push(redirectPath);
           router.refresh();
         }

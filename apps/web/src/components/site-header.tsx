@@ -94,6 +94,11 @@ export function SiteHeader({
   const messagesPopoverRef = useRef<HTMLDivElement>(null);
 
   const handleSignOut = async () => {
+    try {
+      window.sessionStorage.removeItem("sq_admin_tab_active");
+    } catch {
+      // ignore
+    }
     await fetch("/api/demo-auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -212,6 +217,39 @@ export function SiteHeader({
   const showModeration = Boolean(isModerator) || !isConfigured;
   const isSuperAdmin = userRole === "super_admin";
   const isAdmin = userRole === "super_admin" || userRole === "admin";
+
+  // Auto sign-out Super Admin & Admin when their browser tab was closed (sessionStorage cleared)
+  useEffect(() => {
+    if (!isAdmin || pathname.startsWith("/auth")) return;
+    let tabActive = false;
+    try {
+      tabActive = window.sessionStorage.getItem("sq_admin_tab_active") === "1";
+    } catch {
+      return;
+    }
+    if (tabActive) return;
+
+    let cancelled = false;
+    (async () => {
+      await fetch("/api/demo-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "signout" }),
+      }).catch(() => {});
+      const supabase = createClient();
+      if (supabase) {
+        await supabase.auth.signOut().catch(() => {});
+      }
+      if (!cancelled) {
+        router.replace("/auth/login");
+        router.refresh();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, pathname, router]);
 
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
   const unreadSupportCount = supportThreads.filter((t) =>
