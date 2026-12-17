@@ -149,7 +149,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
               className={cn(
                 "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                 selectedCategory === "all"
-                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                  ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
               )}
             >
@@ -166,7 +166,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   className={cn(
                     "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     active
-                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
                   )}
                 >
@@ -179,7 +179,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
           {filtersOpen && (
             <div
               id="quest-extra-filters"
-              className="flex flex-col gap-2 border-t pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+              className="sq-drawer-in flex flex-col gap-2 border-t pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <div className="relative inline-flex w-full items-center sm:w-auto">
@@ -213,7 +213,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   className={cn(
                     "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     campusOnly
-                      ? "border-accent-foreground/20 bg-accent text-accent-foreground"
+                      ? "sq-chip-active border-accent-foreground/20 bg-accent text-accent-foreground"
                       : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -226,7 +226,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   className={cn(
                     "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     teamUpOnly
-                      ? "border-primary/30 bg-primary/10 text-primary"
+                      ? "sq-chip-active border-primary/30 bg-primary/10 text-primary"
                       : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -239,7 +239,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   className={cn(
                     "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     tiny15Only
-                      ? "border-amber-600/20 bg-secondary text-secondary-foreground"
+                      ? "sq-chip-active border-amber-600/20 bg-secondary text-secondary-foreground"
                       : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -280,7 +280,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
           </div>
         </Card>
       ) : (
-        <div className="sq-stagger grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredQuests.map((quest, idx) => {
             const cat = QUEST_CATEGORY_MAP[quest.category];
             const rewardLabel =
@@ -292,7 +292,8 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             return (
               <Card
                 key={quest.id}
-                className="sq-lift group/card relative flex flex-col justify-between overflow-hidden bg-card px-6 pb-5 pt-5 text-center"
+                style={{ "--sq-index": idx } as React.CSSProperties}
+                className="sq-reveal sq-lift group/card relative flex flex-col justify-between overflow-hidden bg-card px-6 pb-5 pt-5 text-center"
               >
                 {/* Top-right curved violet corner sweep */}
                 <svg

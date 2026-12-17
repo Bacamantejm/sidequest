@@ -1,8 +1,44 @@
 /* SideQuest motion & interaction layer (smooth, tactile, reduced-motion safe) */
 
-/* Page enter: every route fades + rises in */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Page & module/tab enter: every route transition glides + settles in */
 .sq-page-enter {
-  animation: sq-rise 420ms var(--ease-out) both;
+  animation: sq-page-in 320ms var(--ease-out) both;
+}
+
+/* Scroll-triggered reveal for cards and sections */
+.sq-reveal {
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition:
+    opacity 460ms var(--ease-out),
+    transform 460ms var(--ease-out);
+  transition-delay: calc(min(var(--sq-index, 0), 6) * 45ms);
+  will-change: opacity, transform;
+}
+.sq-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Collapsible drawer / filter panel reveal */
+.sq-drawer-in {
+  animation: sq-drawer-in 220ms var(--ease-out) both;
+  transform-origin: top center;
+}
+
+/* Quick tactile pop when selecting chips/tabs */
+.sq-chip-active {
+  animation: sq-chip-pop 260ms var(--ease-spring) both;
+}
+
+/* Subtle top scroll progress bar */
+.sq-scroll-progress {
+  transform: scaleX(var(--sq-scroll-progress, 0));
+  transition: transform 80ms linear;
 }
 
 /* Staggered children (cards, list rows) */
@@ -104,6 +140,19 @@ dialog[open]::backdrop {
   50% { transform: translateY(-6px); }
 }
 
+@keyframes sq-page-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sq-drawer-in {
+  from { opacity: 0; transform: translateY(-6px) scaleY(0.96); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+@keyframes sq-chip-pop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
 @keyframes sq-rise {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -125,6 +174,10 @@ dialog[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sq-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {

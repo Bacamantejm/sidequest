@@ -5,6 +5,7 @@ import { getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SplashLoader } from "@/components/splash-loader";
+import { PageTransition, ScrollEffects } from "@/components/motion-shell";
 import "./globals.css";
 import "./motion.css";
 
@@ -58,6 +59,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        <ScrollEffects />
         <SplashLoader />
         <a
           href="#main-content"
@@ -74,9 +76,9 @@ export default async function RootLayout({
         />
         <main
           id="main-content"
-          className="sq-page-enter mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-10"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-10"
         >
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
         <footer className="hidden border-t bg-card py-6 text-xs text-muted-foreground md:block">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6">

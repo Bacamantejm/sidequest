@@ -290,6 +290,8 @@ Documented in `.env.example` and configured separately for web and mobile:
    - Every page, modal, card, navigation bar, and interactive control must be designed mobile-first and work cleanly across all screen sizes (small phones `320px–375px`, tablets `768px`, and desktop `1024px+`) with zero unintended horizontal page overflow.
    - Keep toolbars, filter bars, and headers compact: prefer collapsible filter panels, single-line horizontally scrollable chip rows on mobile, and responsive grids/stacks instead of tall multi-row clutter.
    - Ensure touch-friendly tap targets (`>= 40px` height on interactive controls), readable typography without clipping, and clean spacing across both web (`apps/web`) and mobile (`apps/mobile`).
+8. **Auto-Push to `main`:**
+   - After completing and verifying code changes (typecheck/build/tests passing), automatically commit and push the changes to `origin/main` (never committing `.env*` or local `.demo-*.json` state files) so collaborators and deployments stay in sync.
 
 ---
 
