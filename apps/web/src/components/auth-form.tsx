@@ -179,13 +179,37 @@ export function AuthForm() {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          skipBrowserRedirect: true,
+        },
       });
-      if (error) {
-        setStatus({ text: error.message, isError: true });
+      if (error || !data?.url) {
+        setStatus({ text: error?.message || "Failed to start OAuth login.", isError: true });
+        return;
       }
+
+      // Check if Supabase returns 400 ("provider is not enabled") before navigating
+      try {
+        const probe = await fetch(data.url, { method: "GET", redirect: "manual" });
+        if (probe.status >= 400) {
+          const errJson = (await probe.json().catch(() => null)) as { msg?: string } | null;
+          setStatus({
+            text:
+              errJson?.msg?.includes("not enabled")
+                ? `${provider.charAt(0).toUpperCase() + provider.slice(1)} login is not enabled yet in your Supabase Dashboard (Authentication → Providers).`
+                : errJson?.msg || `Unable to sign in with ${provider}.`,
+            isError: true,
+          });
+          return;
+        }
+      } catch {
+        // Opaque redirect or CORS on active provider — proceed with browser redirect
+      }
+
+      window.location.assign(data.url);
     } finally {
       setLoading(false);
     }
