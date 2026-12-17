@@ -205,7 +205,7 @@ export default async function ProfilePage() {
               <p className="text-sm text-muted-foreground">
                 You are signed in as{" "}
                 <span className="font-semibold text-foreground">
-                  {session.demoUser?.role === "super_admin" ? "Super Admin" : "Admin"}
+                  {(session.demoUser?.role ?? profile.role) === "super_admin" ? "Super Admin" : "Admin"}
                 </span>
                 . Campus email verification and user-level onboarding checks are bypassed for your
                 account.

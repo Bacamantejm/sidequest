@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { DEMO_USER_COOKIE, isAdminRole, type DemoUser } from "@/lib/demo-auth";
-import { verifyDemoUserCookie } from "@/lib/demo-session";
-import { getDemoAccountById, listAllDemoAccounts } from "@/lib/demo-store";
+import { isAdminRole } from "@/lib/demo-auth";
+import { getActorFromRequest } from "@/lib/admin-auth";
+import { listAllDemoAccounts } from "@/lib/demo-store";
 import {
   deleteSupportThread,
   getSupportThreadsForActor,
@@ -13,16 +13,8 @@ import {
   toggleSupportThreadMute,
 } from "@/lib/support-chat-store";
 
-function getDemoUserFromRequest(request: Request): DemoUser | null {
-  const cookieHeader = request.headers.get("cookie") || "";
-  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${DEMO_USER_COOKIE}=([^;]+)`));
-  const parsed = verifyDemoUserCookie(match ? decodeURIComponent(match[1]!) : null);
-  if (!parsed) return null;
-  return getDemoAccountById(parsed.id) ?? parsed;
-}
-
 export async function GET(request: Request) {
-  const user = getDemoUserFromRequest(request);
+  const user = await getActorFromRequest(request);
   if (!user) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
@@ -36,7 +28,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = getDemoUserFromRequest(request);
+  const user = await getActorFromRequest(request);
   if (!user) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }

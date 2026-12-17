@@ -107,7 +107,7 @@ export const getCurrentSession = cache(
   },
 );
 
-export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
+export async function getActorFromSupabase(): Promise<DemoUser | null> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return null;
   const { data: userData } = await supabase.auth.getUser();
@@ -116,14 +116,13 @@ export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
 
   const { profile } = await getCurrentSession();
   const rawRole = (user.app_metadata?.role as string | undefined) ?? profile?.role;
-  if (!isAdminRole(rawRole)) return null;
 
   const meta = user.user_metadata ?? {};
   const username =
     profile?.username ||
     (typeof meta.username === "string" && meta.username) ||
     user.email?.split("@")[0] ||
-    "admin";
+    "user";
   const displayName =
     profile?.display_name ||
     (typeof meta.display_name === "string" && meta.display_name) ||
@@ -137,7 +136,7 @@ export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
     campusName: profile?.campus_name || "SideQuest HQ",
     address: null,
     phone: null,
-    bio: profile?.bio || "Platform administrator",
+    bio: profile?.bio || "",
     creditsBalance: profile?.credits_balance ?? 0,
     xp: profile?.xp ?? 0,
     level: profile?.level ?? 1,
@@ -145,6 +144,12 @@ export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
     role: normalizeRole(rawRole),
     approvalStatus: "approved",
     isSuspended: profile?.is_suspended ?? false,
-    provider: "email",
+    provider: (user.app_metadata?.provider as string | undefined) || "email",
   };
+}
+
+export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
+  const actor = await getActorFromSupabase();
+  if (!actor || !isAdminRole(actor.role)) return null;
+  return actor;
 }

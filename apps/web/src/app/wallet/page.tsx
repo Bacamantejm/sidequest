@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WalletPage() {
   const session = await getCurrentSession();
-  const isAdmin = isAdminRole(session.demoUser?.role);
+  const isAdmin = isAdminRole(session.demoUser?.role ?? session.profile?.role);
 
   return (
     <div className="flex flex-col gap-6">

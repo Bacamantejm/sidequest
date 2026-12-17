@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCurrentSession } from "@/lib/supabase/server";
+import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 import { getSupportThreadsForActor } from "@/lib/support-chat-store";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
   const session = await getCurrentSession();
-  const actor = session.demoUser;
+  const actor = session.demoUser ?? (await getActorFromSupabase());
 
   if (!actor) {
     return (
