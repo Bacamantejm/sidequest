@@ -286,6 +286,10 @@ Documented in `.env.example` and configured separately for web and mobile:
    - Always use `pnpm` (never `npm`) for installing dependencies and running workspace scripts. Run `pnpm install` if `node_modules` is missing.
    - Before running `pnpm dev:web` (or if `Module not found: Can't resolve '@sidequest/shared'` occurs), ensure `@sidequest/shared` is built (`pnpm --filter @sidequest/shared build`) so `packages/shared/dist` exists—or run `pnpm dev` so `tsup --watch` builds it alongside the app.
    - If Next.js still reports `@sidequest/shared` as missing after building it, clear `apps/web/.next` and restart `pnpm dev:web` to purge stale Webpack module-resolution cache.
+7. **Responsive & Mobile-First UI/UX:**
+   - Every page, modal, card, navigation bar, and interactive control must be designed mobile-first and work cleanly across all screen sizes (small phones `320px–375px`, tablets `768px`, and desktop `1024px+`) with zero unintended horizontal page overflow.
+   - Keep toolbars, filter bars, and headers compact: prefer collapsible filter panels, single-line horizontally scrollable chip rows on mobile, and responsive grids/stacks instead of tall multi-row clutter.
+   - Ensure touch-friendly tap targets (`>= 40px` height on interactive controls), readable typography without clipping, and clean spacing across both web (`apps/web`) and mobile (`apps/mobile`).
 
 ---
 

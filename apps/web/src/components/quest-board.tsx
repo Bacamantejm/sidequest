@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import {
   QUEST_CATEGORIES,
   QUEST_CATEGORY_MAP,
@@ -29,6 +29,25 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
   const [campusOnly, setCampusOnly] = React.useState(false);
   const [teamUpOnly, setTeamUpOnly] = React.useState(false);
   const [tiny15Only, setTiny15Only] = React.useState(false);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+
+  const activeExtraFilterCount =
+    (selectedReward !== "all" ? 1 : 0) +
+    (campusOnly ? 1 : 0) +
+    (teamUpOnly ? 1 : 0) +
+    (tiny15Only ? 1 : 0);
+
+  const hasAnyFilter =
+    search.trim().length > 0 || selectedCategory !== "all" || activeExtraFilterCount > 0;
+
+  const clearAllFilters = () => {
+    setSearch("");
+    setSelectedCategory("all");
+    setSelectedReward("all");
+    setCampusOnly(false);
+    setTeamUpOnly(false);
+    setTiny15Only(false);
+  };
 
   const filteredQuests = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -47,11 +66,11 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
   }, [initialQuests, search, selectedCategory, selectedReward, campusOnly, teamUpOnly, tiny15Only]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Open Quest Board</h2>
-          <p className="text-sm text-muted-foreground">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Open Quest Board</h2>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Filter by category, Treat Jar reward, or 15-minute micro-missions.
           </p>
         </div>
@@ -64,19 +83,19 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
         </p>
       </div>
 
-      <search className="rounded-2xl border bg-card p-4 shadow-soft">
+      <search className="rounded-2xl border bg-card p-3 shadow-soft sm:p-3.5">
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-2.5"
           aria-label="Filter quests"
         >
-          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-            <div className="relative flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
               <label htmlFor="quest-search" className="visually-hidden">
                 Search quests
               </label>
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -85,43 +104,52 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search quests (e.g., Mobile Legends, Canva, charger, math)..."
+                placeholder="Search quests (MLBB, Canva, math)..."
                 autoCorrect="off"
                 spellCheck={false}
-                className="pl-10"
+                className="h-10 rounded-xl pl-9 pr-3 text-sm"
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="reward-filter" className="visually-hidden">
-                Reward type
-              </label>
-              <select
-                id="reward-filter"
-                name="reward_type"
-                value={selectedReward}
-                onChange={(e) => setSelectedReward(e.target.value as RewardType | "all")}
-                className="sq-field-control rounded-xl border border-input bg-card px-3 text-sm"
-              >
-                <option value="all">All reward types</option>
-                {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => (
-                  <option key={type} value={type}>
-                    {REWARD_TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </select>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              aria-controls="quest-extra-filters"
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
+                filtersOpen || activeExtraFilterCount > 0
+                  ? "border-primary/40 bg-primary/10 text-primary"
+                  : "border-input bg-background text-foreground hover:bg-muted/70",
+              )}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span>Filters</span>
+              {activeExtraFilterCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-[11px] font-bold text-primary-foreground">
+                  {activeExtraFilterCount}
+                </span>
+              )}
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-200",
+                  filtersOpen && "rotate-180",
+                )}
+                aria-hidden="true"
+              />
+            </button>
           </div>
 
-          <fieldset className="flex flex-wrap items-center gap-2">
+          <fieldset className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <legend className="visually-hidden">Quest category filters</legend>
             <Button
               size="sm"
               variant={selectedCategory === "all" ? "default" : "outline"}
               onClick={() => setSelectedCategory("all")}
               aria-pressed={selectedCategory === "all"}
-              className="rounded-full"
+              className="h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"
             >
-              All Categories
+              All
             </Button>
             {QUEST_CATEGORIES.map((cat) => {
               const active = selectedCategory === cat.id;
@@ -132,7 +160,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   variant={active ? "default" : "outline"}
                   onClick={() => setSelectedCategory(cat.id)}
                   aria-pressed={active}
-                  className="rounded-full"
+                  className="h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"
                 >
                   {cat.shortLabel}
                 </Button>
@@ -140,57 +168,100 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             })}
           </fieldset>
 
-          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-            <button
-              type="button"
-              aria-pressed={campusOnly}
-              onClick={() => setCampusOnly((v) => !v)}
-              className={cn(
-                "inline-flex min-h-[38px] items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                campusOnly
-                  ? "border-accent-foreground/20 bg-accent text-accent-foreground"
-                  : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
-              )}
+          {filtersOpen && (
+            <div
+              id="quest-extra-filters"
+              className="flex flex-col gap-2 border-t pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
-              Campus Verified Only
-            </button>
-            <button
-              type="button"
-              aria-pressed={teamUpOnly}
-              onClick={() => setTeamUpOnly((v) => !v)}
-              className={cn(
-                "inline-flex min-h-[38px] items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                teamUpOnly
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-auto">
+                  <label htmlFor="reward-filter" className="visually-hidden">
+                    Reward type
+                  </label>
+                  <select
+                    id="reward-filter"
+                    name="reward_type"
+                    value={selectedReward}
+                    onChange={(e) => setSelectedReward(e.target.value as RewardType | "all")}
+                    className="h-9 w-full rounded-full border border-input bg-background px-3 text-xs font-medium text-foreground sm:w-auto"
+                  >
+                    <option value="all">All reward types</option>
+                    {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => (
+                      <option key={type} value={type}>
+                        {REWARD_TYPE_LABELS[type]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  aria-pressed={campusOnly}
+                  onClick={() => setCampusOnly((v) => !v)}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    campusOnly
+                      ? "border-accent-foreground/20 bg-accent text-accent-foreground"
+                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  Campus Verified
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={teamUpOnly}
+                  onClick={() => setTeamUpOnly((v) => !v)}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    teamUpOnly
+                      ? "border-primary/30 bg-primary/10 text-primary"
+                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  Team-Up
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={tiny15Only}
+                  onClick={() => setTiny15Only((v) => !v)}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    tiny15Only
+                      ? "border-amber-600/20 bg-secondary text-secondary-foreground"
+                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  Tiny 15-Min
+                </button>
+              </div>
+
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex h-9 items-center gap-1 self-start rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:self-auto"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear filters
+                </button>
               )}
-            >
-              Team-Up Quests
-            </button>
-            <button
-              type="button"
-              aria-pressed={tiny15Only}
-              onClick={() => setTiny15Only((v) => !v)}
-              className={cn(
-                "inline-flex min-h-[38px] items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                tiny15Only
-                  ? "border-amber-600/20 bg-secondary text-secondary-foreground"
-                  : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
-              )}
-            >
-              Tiny 15-Min Jobs
-            </button>
-          </div>
+            </div>
+          )}
         </form>
       </search>
 
       {filteredQuests.length === 0 ? (
-        <Card className="p-8 text-center">
+        <Card className="p-6 text-center sm:p-8">
           <p className="text-base font-semibold">No quests match those filters yet.</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Try clearing a filter or post the first quest in this category!
           </p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {hasAnyFilter && (
+              <Button variant="outline" onClick={clearAllFilters}>
+                Clear Filters
+              </Button>
+            )}
             <Link href="/quests/new">
               <Button>Post a New Quest</Button>
             </Link>
