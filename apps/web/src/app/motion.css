@@ -19,7 +19,7 @@ html {
   transition-delay: calc(min(var(--sq-index, 0), 6) * 45ms);
   will-change: opacity, transform;
 }
-.sq-reveal.is-visible {
+.sq-reveal[data-revealed="true"] {
   opacity: 1;
   transform: translateY(0) scale(1);
 }

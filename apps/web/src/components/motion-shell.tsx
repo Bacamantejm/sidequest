@@ -44,10 +44,12 @@ export function ScrollEffects() {
   }, [pathname]);
 
   React.useEffect(() => {
+    const reveal = (el: Element) => {
+      el.setAttribute("data-revealed", "true");
+    };
+
     if (typeof IntersectionObserver === "undefined") {
-      document.querySelectorAll<HTMLElement>(".sq-reveal").forEach((el) => {
-        el.classList.add("is-visible");
-      });
+      document.querySelectorAll<HTMLElement>(".sq-reveal").forEach(reveal);
       return;
     }
 
@@ -55,7 +57,7 @@ export function ScrollEffects() {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            reveal(entry.target);
             observer.unobserve(entry.target);
           }
         }
@@ -64,18 +66,18 @@ export function ScrollEffects() {
     );
 
     const observeAll = () => {
-      const targets = document.querySelectorAll<HTMLElement>(".sq-reveal:not(.is-visible)");
+      const targets = document.querySelectorAll<HTMLElement>('.sq-reveal:not([data-revealed="true"])');
       targets.forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.top < window.innerHeight * 0.96) {
-          el.classList.add("is-visible");
+          reveal(el);
         } else {
           observer.observe(el);
         }
       });
     };
 
-    observeAll();
+    const rafId = window.requestAnimationFrame(observeAll);
 
     const main = document.getElementById("main-content");
     const mutationObserver = main
@@ -89,6 +91,7 @@ export function ScrollEffects() {
     }
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       observer.disconnect();
       mutationObserver?.disconnect();
     };
