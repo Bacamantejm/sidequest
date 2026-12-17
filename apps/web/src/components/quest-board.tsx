@@ -83,10 +83,10 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
         </p>
       </div>
 
-      <search className="rounded-2xl border bg-card p-3 shadow-soft sm:p-3.5">
+      <search className="rounded-2xl border bg-card p-2.5 shadow-soft sm:p-3">
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="flex flex-col gap-2.5"
+          className="flex flex-col gap-2"
           aria-label="Filter quests"
         >
           <div className="flex items-center gap-2">
@@ -140,30 +140,38 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             </button>
           </div>
 
-          <fieldset className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <fieldset className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <legend className="visually-hidden">Quest category filters</legend>
-            <Button
-              size="sm"
-              variant={selectedCategory === "all" ? "default" : "outline"}
+            <button
+              type="button"
               onClick={() => setSelectedCategory("all")}
               aria-pressed={selectedCategory === "all"}
-              className="h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"
+              className={cn(
+                "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                selectedCategory === "all"
+                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                  : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
+              )}
             >
               All
-            </Button>
+            </button>
             {QUEST_CATEGORIES.map((cat) => {
               const active = selectedCategory === cat.id;
               return (
-                <Button
+                <button
                   key={cat.id}
-                  size="sm"
-                  variant={active ? "default" : "outline"}
+                  type="button"
                   onClick={() => setSelectedCategory(cat.id)}
                   aria-pressed={active}
-                  className="h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-xs"
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
+                  )}
                 >
                   {cat.shortLabel}
-                </Button>
+                </button>
               );
             })}
           </fieldset>
@@ -173,8 +181,8 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
               id="quest-extra-filters"
               className="flex flex-col gap-2 border-t pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="relative inline-flex w-full items-center sm:w-auto">
                   <label htmlFor="reward-filter" className="visually-hidden">
                     Reward type
                   </label>
@@ -183,7 +191,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                     name="reward_type"
                     value={selectedReward}
                     onChange={(e) => setSelectedReward(e.target.value as RewardType | "all")}
-                    className="h-9 w-full rounded-full border border-input bg-background px-3 text-xs font-medium text-foreground sm:w-auto"
+                    className="h-9 w-full appearance-none rounded-full border border-input bg-background pl-3.5 pr-8 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 sm:w-auto"
                   >
                     <option value="all">All reward types</option>
                     {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => (
@@ -192,6 +200,10 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                       </option>
                     ))}
                   </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
 
                 <button
@@ -199,10 +211,10 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   aria-pressed={campusOnly}
                   onClick={() => setCampusOnly((v) => !v)}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     campusOnly
                       ? "border-accent-foreground/20 bg-accent text-accent-foreground"
-                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                      : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
                   Campus Verified
@@ -212,10 +224,10 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   aria-pressed={teamUpOnly}
                   onClick={() => setTeamUpOnly((v) => !v)}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     teamUpOnly
                       ? "border-primary/30 bg-primary/10 text-primary"
-                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                      : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
                   Team-Up
@@ -225,10 +237,10 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   aria-pressed={tiny15Only}
                   onClick={() => setTiny15Only((v) => !v)}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     tiny15Only
                       ? "border-amber-600/20 bg-secondary text-secondary-foreground"
-                      : "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+                      : "border-border bg-muted/50 text-muted-foreground hover:bg-muted",
                   )}
                 >
                   Tiny 15-Min
@@ -239,7 +251,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="inline-flex h-9 items-center gap-1 self-start rounded-full px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:self-auto"
+                  className="inline-flex h-9 items-center gap-1 self-start rounded-full px-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:self-auto"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Clear filters
