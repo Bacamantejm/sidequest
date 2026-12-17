@@ -36,6 +36,10 @@ import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { createClient } from "@/lib/supabase/client";
+import {
+  FloatingMessengerDock,
+  type FloatingChatWindowState,
+} from "@/components/floating-messenger-dock";
 import { cn } from "@/lib/utils";
 
 interface SiteHeaderProps {
@@ -84,6 +88,7 @@ export function SiteHeader({
   const [notifications, setNotifications] = useState<DemoNotification[]>([]);
   const [threads, setThreads] = useState<DemoChatThread[]>([]);
   const [supportThreads, setSupportThreads] = useState<SupportThread[]>([]);
+  const [floatingChats, setFloatingChats] = useState<FloatingChatWindowState[]>([]);
   const [scrolled, setScrolled] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
   const messagesPopoverRef = useRef<HTMLDivElement>(null);
@@ -173,18 +178,35 @@ export function SiteHeader({
   };
 
   const postSupportAction = async (
-    action: "mark_read" | "mark_unread" | "toggle_mute" | "toggle_archive" | "delete_thread",
+    action: "mark_read" | "mark_unread" | "toggle_mute" | "toggle_archive" | "delete_thread" | "send",
     threadId: string,
+    content?: string,
   ) => {
     setOpenChatMenu(null);
     const res = await fetch("/api/support-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, threadId }),
+      body: JSON.stringify(content !== undefined ? { action, threadId, content } : { action, threadId }),
     });
     if (!res.ok) return;
     const data = (await res.json()) as { threads?: SupportThread[] };
     if (data.threads) setSupportThreads(data.threads);
+  };
+
+  const openFloatingChat = (threadId: string) => {
+    setFloatingChats((prev) => {
+      const existing = prev.find((w) => w.threadId === threadId);
+      if (existing) {
+        return prev.map((w) =>
+          w.threadId === threadId ? { ...w, minimized: false } : w,
+        );
+      }
+      const next = [...prev, { threadId, minimized: false }];
+      return next.slice(-2);
+    });
+    setOpenChatMenu(null);
+    setOpenPanel("none");
+    void postSupportAction("mark_read", threadId);
   };
 
   const showModeration = Boolean(isModerator) || !isConfigured;
@@ -498,13 +520,10 @@ export function SiteHeader({
                                     unread && "bg-primary/5",
                                   )}
                                 >
-                                  <Link
-                                    href={`/support?thread=${st.id}`}
-                                    onClick={() => {
-                                      setOpenChatMenu(null);
-                                      setOpenPanel("none");
-                                    }}
-                                    className="flex min-w-0 flex-1 items-center gap-2.5"
+                                  <button
+                                    type="button"
+                                    onClick={() => openFloatingChat(st.id)}
+                                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                                   >
                                     <UserAvatar
                                       name={isAdmin ? st.userName : "Admin Support"}
@@ -531,7 +550,7 @@ export function SiteHeader({
                                         {last ? last.content : "Start chatting..."}
                                       </p>
                                     </div>
-                                  </Link>
+                                  </button>
 
                                   <button
                                     type="button"
@@ -1130,6 +1149,25 @@ export function SiteHeader({
           />
         </ul>
       </nav>
+
+      <FloatingMessengerDock
+        openChats={floatingChats}
+        threads={supportThreads}
+        isAdmin={isAdmin}
+        onToggleMinimize={(threadId) =>
+          setFloatingChats((prev) =>
+            prev.map((w) =>
+              w.threadId === threadId ? { ...w, minimized: !w.minimized } : w,
+            ),
+          )
+        }
+        onClose={(threadId) =>
+          setFloatingChats((prev) => prev.filter((w) => w.threadId !== threadId))
+        }
+        onSendMessage={async (threadId, content) => {
+          await postSupportAction("send", threadId, content);
+        }}
+      />
     </>
   );
 }
