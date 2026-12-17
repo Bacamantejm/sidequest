@@ -124,7 +124,166 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
         </p>
       </div>
 
-      <search className="rounded-2xl border bg-card p-2.5 shadow-soft sm:p-3">
+      {/* Responsive layout: sticky left filter sidebar on desktop, compact top bar on mobile/tablet */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {/* Desktop Sticky Sidebar */}
+        <aside
+          aria-label="Quest filters"
+          className="hidden rounded-2xl border bg-card p-4 shadow-soft lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Filters
+            </span>
+            {hasAnyFilter ? (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                Reset
+              </button>
+            ) : null}
+          </div>
+
+          <div className="relative">
+            <label htmlFor="quest-search-desktop" className="visually-hidden">
+              Search quests
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id="quest-search-desktop"
+              name="q"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search quests..."
+              autoCorrect="off"
+              spellCheck={false}
+              className="h-10 rounded-xl pl-9 pr-3 text-sm"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Category
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("all")}
+                aria-pressed={selectedCategory === "all"}
+                className={cn(
+                  "inline-flex h-8 items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors",
+                  selectedCategory === "all"
+                    ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
+                )}
+              >
+                All
+              </button>
+              {QUEST_CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "inline-flex h-8 items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors",
+                      active
+                        ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
+                    )}
+                  >
+                    {cat.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5 border-t pt-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Reward Type
+            </span>
+            <CustomSelect
+              id="reward-filter-desktop"
+              variant="pill"
+              ariaLabel="Reward type"
+              className="w-full sm:w-full"
+              value={selectedReward}
+              onChange={(val) => setSelectedReward(val as RewardType | "all")}
+              options={[
+                { value: "all", label: "All reward types" },
+                ...(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => ({
+                  value: type,
+                  label: REWARD_TYPE_LABELS[type],
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5 border-t pt-3">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Quick Toggles
+            </span>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                aria-pressed={campusOnly}
+                onClick={() => setCampusOnly((v) => !v)}
+                className={cn(
+                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  campusOnly
+                    ? "sq-chip-active border-accent-foreground/20 bg-accent text-accent-foreground"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                <span>Campus Verified</span>
+                <span className="font-mono text-[10px]">{campusOnly ? "ON" : "OFF"}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={teamUpOnly}
+                onClick={() => setTeamUpOnly((v) => !v)}
+                className={cn(
+                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  teamUpOnly
+                    ? "sq-chip-active border-primary/30 bg-primary/10 text-primary"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                <span>Team-Up Quests</span>
+                <span className="font-mono text-[10px]">{teamUpOnly ? "ON" : "OFF"}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={tiny15Only}
+                onClick={() => setTiny15Only((v) => !v)}
+                className={cn(
+                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  tiny15Only
+                    ? "sq-chip-active border-amber-600/20 bg-secondary text-secondary-foreground"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                <span>Tiny 15-Min Jobs</span>
+                <span className="font-mono text-[10px]">{tiny15Only ? "ON" : "OFF"}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Column: Mobile Top Filters + Quest Cards Grid */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <search className="rounded-2xl border bg-card p-2.5 shadow-soft sm:p-3 lg:hidden">
         <form
           onSubmit={(e) => e.preventDefault()}
           className="flex flex-col gap-2"
@@ -312,7 +471,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {filteredQuests.map((quest, idx) => {
             const cat = QUEST_CATEGORY_MAP[quest.category];
             const rewardLabel =
@@ -396,6 +555,8 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
           })}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
