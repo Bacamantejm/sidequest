@@ -1,5 +1,8 @@
 export const DEMO_USER_COOKIE = "sq_demo_user";
 
+export type UserRole = "super_admin" | "admin" | "user";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
 export interface DemoUser {
   id: string;
   email: string;
@@ -13,8 +16,21 @@ export interface DemoUser {
   xp: number;
   level: number;
   questsCompletedCount: number;
-  role: "user" | "moderator" | "admin";
+  role: UserRole;
+  approvalStatus: ApprovalStatus;
+  isSuspended: boolean;
   provider: string;
+}
+
+export function normalizeRole(role?: string | null): UserRole {
+  if (role === "super_admin") return "super_admin";
+  if (role === "admin" || role === "moderator") return "admin";
+  return "user";
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  const r = normalizeRole(role);
+  return r === "super_admin" || r === "admin";
 }
 
 export function encodeDemoUser(user: DemoUser): string {
@@ -26,6 +42,10 @@ export function parseDemoUser(raw?: string | null): DemoUser | null {
   try {
     const parsed = JSON.parse(decodeURIComponent(raw)) as Partial<DemoUser>;
     if (!parsed.displayName || !parsed.email) return null;
+    const approvalStatus: ApprovalStatus =
+      parsed.approvalStatus === "pending" || parsed.approvalStatus === "rejected"
+        ? parsed.approvalStatus
+        : "approved";
     return {
       id: parsed.id || "demo-user",
       email: parsed.email,
@@ -40,8 +60,9 @@ export function parseDemoUser(raw?: string | null): DemoUser | null {
       level: typeof parsed.level === "number" ? parsed.level : 1,
       questsCompletedCount:
         typeof parsed.questsCompletedCount === "number" ? parsed.questsCompletedCount : 0,
-      role:
-        parsed.role === "admin" || parsed.role === "moderator" ? parsed.role : "user",
+      role: normalizeRole(parsed.role),
+      approvalStatus,
+      isSuspended: Boolean(parsed.isSuspended),
       provider: parsed.provider || "email",
     };
   } catch {

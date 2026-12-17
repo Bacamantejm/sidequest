@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import {
@@ -9,7 +10,11 @@ import {
   type ShopItemId,
 } from "@sidequest/shared";
 import type { DemoUser } from "@/lib/demo-auth";
-import { findDemoAccountByUsername, setDemoAccountCredits } from "@/lib/demo-store";
+import {
+  findDemoAccountByUsername,
+  listAllDemoAccounts,
+  setDemoAccountCredits,
+} from "@/lib/demo-store";
 
 interface StoredLedgerEntry extends CreditLedgerEntry {
   idempotency_key: string;
@@ -29,7 +34,8 @@ interface DemoWalletDb {
   checkins: Record<string, CheckinRecord>;
 }
 
-const WALLET_PATH = path.join(process.cwd(), ".demo-wallet.json");
+const PRIMARY_WALLET_PATH = path.join(process.cwd(), ".demo-wallet.json");
+const FALLBACK_WALLET_PATH = path.join(os.tmpdir(), "sidequest-demo-wallet.json");
 
 function getManilaDateString(date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -48,11 +54,16 @@ function getYesterdayManila(todayStr: string): string {
 }
 
 function readDb(): DemoWalletDb {
-  if (!fs.existsSync(WALLET_PATH)) {
+  const target = fs.existsSync(PRIMARY_WALLET_PATH)
+    ? PRIMARY_WALLET_PATH
+    : fs.existsSync(FALLBACK_WALLET_PATH)
+      ? FALLBACK_WALLET_PATH
+      : null;
+  if (!target) {
     return { ledger: [], checkins: {} };
   }
   try {
-    const raw = JSON.parse(fs.readFileSync(WALLET_PATH, "utf8")) as Partial<DemoWalletDb>;
+    const raw = JSON.parse(fs.readFileSync(target, "utf8")) as Partial<DemoWalletDb>;
     return {
       ledger: Array.isArray(raw.ledger) ? raw.ledger : [],
       checkins: raw.checkins && typeof raw.checkins === "object" ? raw.checkins : {},
@@ -63,7 +74,12 @@ function readDb(): DemoWalletDb {
 }
 
 function writeDb(db: DemoWalletDb): void {
-  fs.writeFileSync(WALLET_PATH, JSON.stringify(db, null, 2), "utf8");
+  const json = JSON.stringify(db, null, 2);
+  try {
+    fs.writeFileSync(PRIMARY_WALLET_PATH, json, "utf8");
+  } catch {
+    fs.writeFileSync(FALLBACK_WALLET_PATH, json, "utf8");
+  }
 }
 
 function ensureInitialLedger(db: DemoWalletDb, user: DemoUser): void {
@@ -580,4 +596,28 @@ export function holdDemoQuestEscrow(
     "quest",
     questId,
   );
+}
+
+export interface PlatformLedgerEntry extends CreditLedgerEntry {
+  userDisplayName: string;
+  username: string;
+}
+
+export function getAllPlatformLedgerEntries(): PlatformLedgerEntry[] {
+  const accounts = listAllDemoAccounts();
+  const db = readDb();
+  for (const acc of accounts) {
+    ensureInitialLedger(db, acc);
+  }
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  return db.ledger
+    .map((entry) => {
+      const owner = byId.get(entry.user_id);
+      return {
+        ...entry,
+        userDisplayName: owner?.displayName ?? "Unknown User",
+        username: owner?.username ?? "user",
+      };
+    })
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }

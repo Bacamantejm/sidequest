@@ -1,14 +1,33 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
-import type { DemoUser } from "@/lib/demo-auth";
+import {
+  isAdminRole,
+  normalizeRole,
+  type ApprovalStatus,
+  type DemoUser,
+  type UserRole,
+} from "@/lib/demo-auth";
+import { getSystemSettings, recordAuditLog } from "@/lib/admin-store";
 
 interface StoredDemoAccount extends DemoUser {
   passwordHash: string;
   createdAt: string;
 }
 
-const DB_PATH = path.join(process.cwd(), ".demo-users.json");
+export interface AdminUserRecord extends DemoUser {
+  createdAt: string;
+}
+
+const PRIMARY_DB_PATH = path.join(process.cwd(), ".demo-users.json");
+const FALLBACK_DB_PATH = path.join(os.tmpdir(), "sidequest-demo-users.json");
+
+function getReadablePath(): string | null {
+  if (fs.existsSync(PRIMARY_DB_PATH)) return PRIMARY_DB_PATH;
+  if (fs.existsSync(FALLBACK_DB_PATH)) return FALLBACK_DB_PATH;
+  return null;
+}
 
 function hashPassword(password: string, salt = crypto.randomBytes(16).toString("hex")): string {
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -38,8 +57,17 @@ function toPublicUser(acc: StoredDemoAccount): DemoUser {
     xp: acc.xp,
     level: acc.level,
     questsCompletedCount: acc.questsCompletedCount,
-    role: acc.role ?? "user",
+    role: normalizeRole(acc.role),
+    approvalStatus: acc.approvalStatus ?? "approved",
+    isSuspended: Boolean(acc.isSuspended),
     provider: acc.provider,
+  };
+}
+
+function toAdminRecord(acc: StoredDemoAccount): AdminUserRecord {
+  return {
+    ...toPublicUser(acc),
+    createdAt: acc.createdAt,
   };
 }
 
@@ -56,7 +84,7 @@ const SEEDED_ACCOUNTS: Array<{
   xp: number;
   level: number;
   questsCompletedCount: number;
-  role: "user" | "moderator" | "admin";
+  role: UserRole;
   password: string;
 }> = [
   {
@@ -72,7 +100,7 @@ const SEEDED_ACCOUNTS: Array<{
     xp: 2500,
     level: 10,
     questsCompletedCount: 42,
-    role: "admin",
+    role: "super_admin",
     password: "SideQuestAdmin123!",
   },
   {
@@ -120,7 +148,7 @@ const SEEDED_ACCOUNTS: Array<{
     xp: 220,
     level: 2,
     questsCompletedCount: 7,
-    role: "moderator",
+    role: "admin",
     password: "SideQuest123!",
   },
 ];
@@ -128,7 +156,8 @@ const SEEDED_ACCOUNTS: Array<{
 function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
   let changed = false;
   for (const seed of SEEDED_ACCOUNTS) {
-    if (!accounts.some((a) => a.email.toLowerCase() === seed.email)) {
+    const existing = accounts.find((a) => a.email.toLowerCase() === seed.email);
+    if (!existing) {
       accounts.push({
         id: seed.id,
         email: seed.email,
@@ -143,11 +172,22 @@ function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
         level: seed.level,
         questsCompletedCount: seed.questsCompletedCount,
         role: seed.role,
+        approvalStatus: "approved",
+        isSuspended: false,
         provider: "email",
         passwordHash: hashPassword(seed.password),
         createdAt: "2026-12-01T08:00:00.000Z",
       });
       changed = true;
+    } else {
+      if (seed.id === "00000000-0000-0000-0000-000000000001" && existing.role !== "super_admin") {
+        existing.role = "super_admin";
+        changed = true;
+      }
+      if (!existing.approvalStatus) {
+        existing.approvalStatus = "approved";
+        changed = true;
+      }
     }
   }
   if (changed) writeAccounts(accounts);
@@ -155,11 +195,12 @@ function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
 }
 
 function readAccounts(): StoredDemoAccount[] {
-  if (!fs.existsSync(DB_PATH)) {
+  const dbPath = getReadablePath();
+  if (!dbPath) {
     return ensureSeeded([]);
   }
   try {
-    const raw = fs.readFileSync(DB_PATH, "utf8");
+    const raw = fs.readFileSync(dbPath, "utf8");
     const parsed = JSON.parse(raw);
     return ensureSeeded(Array.isArray(parsed) ? (parsed as StoredDemoAccount[]) : []);
   } catch {
@@ -168,7 +209,12 @@ function readAccounts(): StoredDemoAccount[] {
 }
 
 function writeAccounts(accounts: StoredDemoAccount[]): void {
-  fs.writeFileSync(DB_PATH, JSON.stringify(accounts, null, 2), "utf8");
+  const json = JSON.stringify(accounts, null, 2);
+  try {
+    fs.writeFileSync(PRIMARY_DB_PATH, json, "utf8");
+  } catch {
+    fs.writeFileSync(FALLBACK_DB_PATH, json, "utf8");
+  }
 }
 
 export function registerDemoAccount(input: {
@@ -178,7 +224,12 @@ export function registerDemoAccount(input: {
   username: string;
   campusName?: string;
   bio?: string;
-}): { user?: DemoUser; error?: string } {
+}): { user?: DemoUser; pendingApproval?: boolean; error?: string } {
+  const settings = getSystemSettings();
+  if (!settings.registrationEnabled) {
+    return { error: "New registrations are currently disabled by the Super Admin." };
+  }
+
   const email = input.email.trim().toLowerCase();
   const username = input.username
     .trim()
@@ -197,6 +248,8 @@ export function registerDemoAccount(input: {
     return { error: "That username is already taken. Please choose another one." };
   }
 
+  const approvalStatus: ApprovalStatus = settings.requireApproval ? "pending" : "approved";
+
   const newAccount: StoredDemoAccount = {
     id: `demo-${crypto.randomUUID()}`,
     email,
@@ -211,6 +264,8 @@ export function registerDemoAccount(input: {
     level: 1,
     questsCompletedCount: 0,
     role: "user",
+    approvalStatus,
+    isSuspended: false,
     provider: "email",
     passwordHash: hashPassword(input.password),
     createdAt: new Date().toISOString(),
@@ -218,13 +273,29 @@ export function registerDemoAccount(input: {
 
   accounts.push(newAccount);
   writeAccounts(accounts);
-  return { user: toPublicUser(newAccount) };
+
+  if (approvalStatus === "pending") {
+    recordAuditLog({
+      actorId: newAccount.id,
+      actorEmail: newAccount.email,
+      actorRole: "user",
+      action: "USER_REGISTERED_PENDING",
+      targetUserId: newAccount.id,
+      targetEmail: newAccount.email,
+      details: `New registration @${newAccount.username} queued for Super Admin approval.`,
+    });
+  }
+
+  return {
+    user: toPublicUser(newAccount),
+    pendingApproval: approvalStatus === "pending",
+  };
 }
 
 export function authenticateDemoAccount(input: {
   email: string;
   password: string;
-}): { user?: DemoUser; error?: string } {
+}): { user?: DemoUser; error?: string; status?: number } {
   const email = input.email.trim().toLowerCase();
   const accounts = readAccounts();
   const found = accounts.find((a) => a.email.toLowerCase() === email);
@@ -232,11 +303,40 @@ export function authenticateDemoAccount(input: {
   if (!found) {
     return {
       error: "No account found with this email. Please create an account first.",
+      status: 401,
     };
   }
 
   if (!verifyPassword(input.password, found.passwordHash)) {
-    return { error: "Incorrect password. Please check your password and try again." };
+    return { error: "Incorrect password. Please check your password and try again.", status: 401 };
+  }
+
+  const approvalStatus = found.approvalStatus ?? "approved";
+  if (approvalStatus === "pending") {
+    return {
+      error: "Your account is pending Super Admin approval. Please wait for an administrator to approve your registration.",
+      status: 403,
+    };
+  }
+  if (approvalStatus === "rejected") {
+    return {
+      error: "Your registration request was declined by an administrator.",
+      status: 403,
+    };
+  }
+  if (found.isSuspended) {
+    return {
+      error: "Your account has been suspended by an administrator.",
+      status: 403,
+    };
+  }
+
+  const settings = getSystemSettings();
+  if (settings.maintenanceMode && !isAdminRole(found.role)) {
+    return {
+      error: settings.maintenanceMessage || "SideQuest is currently in Maintenance Mode.",
+      status: 503,
+    };
   }
 
   return { user: toPublicUser(found) };
@@ -266,6 +366,8 @@ export function authenticateDemoOAuth(provider: string): DemoUser {
     level: 1,
     questsCompletedCount: 0,
     role: "user",
+    approvalStatus: "approved",
+    isSuspended: false,
     provider: cleanProvider,
     passwordHash: hashPassword(crypto.randomBytes(24).toString("hex")),
     createdAt: new Date().toISOString(),
@@ -333,4 +435,201 @@ export function getDemoAccountById(id: string): DemoUser | null {
   const accounts = readAccounts();
   const found = accounts.find((a) => a.id === id);
   return found ? toPublicUser(found) : null;
+}
+
+export function listAllDemoAccounts(): AdminUserRecord[] {
+  return readAccounts()
+    .map(toAdminRecord)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export function approveDemoAccount(
+  actor: DemoUser,
+  targetUserId: string,
+): { user?: AdminUserRecord; error?: string } {
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  target.approvalStatus = "approved";
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "USER_APPROVED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Approved registration for ${target.displayName} (@${target.username}).`,
+  });
+  return { user: toAdminRecord(target) };
+}
+
+export function rejectDemoAccount(
+  actor: DemoUser,
+  targetUserId: string,
+): { user?: AdminUserRecord; error?: string } {
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  if (normalizeRole(target.role) === "super_admin") {
+    return { error: "Cannot reject a Super Admin account." };
+  }
+  target.approvalStatus = "rejected";
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "USER_REJECTED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Rejected registration for ${target.displayName} (@${target.username}).`,
+  });
+  return { user: toAdminRecord(target) };
+}
+
+export function adminUpdateDemoAccount(
+  actor: DemoUser,
+  targetUserId: string,
+  patch: {
+    displayName?: string;
+    email?: string;
+    campusName?: string | null;
+    bio?: string | null;
+  },
+): { user?: AdminUserRecord; error?: string } {
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+
+  if (patch.email) {
+    const cleanEmail = patch.email.trim().toLowerCase();
+    if (
+      cleanEmail !== target.email.toLowerCase() &&
+      accounts.some((a) => a.id !== targetUserId && a.email.toLowerCase() === cleanEmail)
+    ) {
+      return { error: "Another user already uses that email." };
+    }
+    target.email = cleanEmail;
+  }
+  if (patch.displayName && patch.displayName.trim().length >= 2) {
+    target.displayName = patch.displayName.trim();
+  }
+  if (patch.campusName !== undefined) {
+    target.campusName = patch.campusName?.trim() || null;
+  }
+  if (patch.bio !== undefined) {
+    target.bio = patch.bio?.trim() || null;
+  }
+
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "USER_UPDATED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Updated profile details for ${target.displayName} (@${target.username}).`,
+  });
+  return { user: toAdminRecord(target) };
+}
+
+export function assignDemoAccountRole(
+  actor: DemoUser,
+  targetUserId: string,
+  newRole: UserRole,
+): { user?: AdminUserRecord; error?: string } {
+  if (actor.role !== "super_admin") {
+    return { error: "Only Super Admin can assign or change user roles." };
+  }
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  if (target.id === actor.id && newRole !== "super_admin") {
+    return { error: "Super Admin cannot demote their own active account." };
+  }
+  const prevRole = normalizeRole(target.role);
+  target.role = newRole;
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "ROLE_CHANGED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Changed role from ${prevRole} to ${newRole}.`,
+  });
+  return { user: toAdminRecord(target) };
+}
+
+export function toggleSuspendDemoAccount(
+  actor: DemoUser,
+  targetUserId: string,
+  isSuspended: boolean,
+): { user?: AdminUserRecord; error?: string } {
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  if (target.id === actor.id) {
+    return { error: "You cannot suspend your own account." };
+  }
+  if (normalizeRole(target.role) === "super_admin" && actor.role !== "super_admin") {
+    return { error: "Only Super Admin can modify another Super Admin." };
+  }
+  target.isSuspended = isSuspended;
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: isSuspended ? "USER_SUSPENDED" : "USER_UNSUSPENDED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: isSuspended
+      ? `Suspended account @${target.username}.`
+      : `Reactivated account @${target.username}.`,
+  });
+  return { user: toAdminRecord(target) };
+}
+
+export function forceResetDemoPassword(
+  actor: DemoUser,
+  targetUserId: string,
+  newPassword: string,
+): { error?: string } {
+  if (newPassword.length < 8) {
+    return { error: "New password must be at least 8 characters." };
+  }
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  if (normalizeRole(target.role) !== "user" && actor.role !== "super_admin") {
+    return { error: "Only Super Admin can force-reset an administrator password." };
+  }
+  target.passwordHash = hashPassword(newPassword);
+  accounts[idx] = target;
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "PASSWORD_FORCE_RESET",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Force-reset password with salted scrypt hash for @${target.username}.`,
+  });
+  return {};
 }

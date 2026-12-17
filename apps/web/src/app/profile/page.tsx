@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BADGE_DEFINITIONS, getLevelProgress, type Profile } from "@sidequest/shared";
 import { createServerSupabaseClient, getCurrentSession } from "@/lib/supabase/server";
+import { isAdminRole } from "@/lib/demo-auth";
 import { getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { AVATAR_FRAME_WRAPPERS } from "@/lib/frame-styles";
 import { CampusVerifyForm } from "@/components/campus-verify-form";
@@ -72,7 +73,7 @@ export default async function ProfilePage() {
       xp: demoUser.xp,
       level: demoUser.level,
       quests_completed_count: demoUser.questsCompletedCount,
-      role: demoUser.role,
+      role: demoUser.role === "super_admin" ? "admin" : demoUser.role,
       bio: demoUser.bio || "",
     };
   }
@@ -195,25 +196,63 @@ export default async function ProfilePage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-6">
-          <CardHeader>
-            <CardTitle className="text-xl">School or Real-Person Pass</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              Verify a school email (.edu / .edu.ph) via 6-digit OTP to earn the Campus Verified
-              badge and unlock campus-only quests.
-            </p>
-            <CampusVerifyForm alreadyVerified={profile.is_campus_verified} />
+        {isAdminRole(session.demoUser?.role ?? profile.role) ? (
+          <Card className="lg:col-span-6">
+            <CardHeader>
+              <CardTitle className="text-xl">Administrator Access</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">
+                You are signed in as{" "}
+                <span className="font-semibold text-foreground">
+                  {session.demoUser?.role === "super_admin" ? "Super Admin" : "Admin"}
+                </span>
+                . Campus email verification and user-level onboarding checks are bypassed for your
+                account.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/admin"
+                  className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+                >
+                  Open Super Admin Console →
+                </Link>
+                <Link
+                  href="/wallet"
+                  className="inline-flex h-10 items-center rounded-xl border border-input bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                >
+                  Platform Transactions
+                </Link>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-4 text-sm">
+                <span>Platform Governance &amp; RBAC Active</span>
+                <Link href="/moderation" className="font-semibold text-primary hover:underline">
+                  View Safety Queue
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="lg:col-span-6">
+            <CardHeader>
+              <CardTitle className="text-xl">School or Real-Person Pass</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">
+                Verify a school email (.edu / .edu.ph) via 6-digit OTP to earn the Campus Verified
+                badge and unlock campus-only quests.
+              </p>
+              <CampusVerifyForm alreadyVerified={profile.is_campus_verified} />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-4 text-sm">
-              <span>Good Standing • 0 Help-Me-Now freezes</span>
-              <Link href="/moderation" className="font-semibold text-primary hover:underline">
-                View Safety Queue
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-4 text-sm">
+                <span>Good Standing • 0 Help-Me-Now freezes</span>
+                <Link href="/moderation" className="font-semibold text-primary hover:underline">
+                  View Safety Queue
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

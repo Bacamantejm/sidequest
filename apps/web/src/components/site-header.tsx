@@ -14,6 +14,7 @@ import {
   MessageCircle,
   PlusCircle,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trophy,
   UserCircle2,
@@ -34,6 +35,7 @@ interface SiteHeaderProps {
   creditsBalance?: number | null;
   isCampusVerified?: boolean;
   isModerator?: boolean;
+  userRole?: string | null;
 }
 
 interface NavItem {
@@ -54,6 +56,7 @@ export function SiteHeader({
   creditsBalance,
   isCampusVerified,
   isModerator,
+  userRole,
 }: SiteHeaderProps) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -153,11 +156,14 @@ export function SiteHeader({
   }, []);
 
   const showModeration = Boolean(isModerator) || !isConfigured;
+  const isSuperAdmin = userRole === "super_admin";
+  const isAdmin = userRole === "super_admin" || userRole === "admin";
 
   const desktopNavItems: NavItem[] = [
     { href: "/", label: "Quest Board", icon: LayoutGrid },
     { href: "/rewards", label: "Treat Shop", icon: Sparkles },
     { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin Console", icon: ShieldCheck }] : []),
   ];
 
   const hideChrome = pathname.startsWith("/auth");
@@ -225,14 +231,17 @@ export function SiteHeader({
               </Link>
             ) : null}
 
-            <span className="mx-1.5 h-6 w-px bg-border" aria-hidden="true" />
-
-            <Link href="/quests/new" tabIndex={-1}>
-              <Button size="sm" className="gap-1.5 rounded-xl px-4">
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                <span>Post Quest</span>
-              </Button>
-            </Link>
+            {!isSuperAdmin ? (
+              <>
+                <span className="mx-1.5 h-6 w-px bg-border" aria-hidden="true" />
+                <Link href="/quests/new" tabIndex={-1}>
+                  <Button size="sm" className="gap-1.5 rounded-xl px-4">
+                    <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Post Quest</span>
+                  </Button>
+                </Link>
+              </>
+            ) : null}
 
             {!userDisplayName ? (
               <Link href="/auth/login" tabIndex={-1}>
@@ -599,14 +608,24 @@ export function SiteHeader({
                       >
                         <span className="flex items-center gap-2.5">
                           <Wallet className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                          <span>Treat Jar Wallet</span>
+                          <span>{isSuperAdmin ? "Platform Transactions" : "Treat Jar Wallet"}</span>
                         </span>
-                        {typeof creditsBalance === "number" ? (
+                        {!isSuperAdmin && typeof creditsBalance === "number" ? (
                           <span className="font-mono text-xs font-bold text-primary">
                             {creditsBalance}
                           </span>
                         ) : null}
                       </Link>
+                      {isAdmin ? (
+                        <Link
+                          href="/admin"
+                          role="menuitem"
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
+                        >
+                          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                          <span>Super Admin Console</span>
+                        </Link>
+                      ) : null}
                       {showModeration ? (
                         <Link
                           href="/moderation"

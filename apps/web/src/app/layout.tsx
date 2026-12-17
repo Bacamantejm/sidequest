@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Alata, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import { getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSystemSettings } from "@/lib/admin-store";
+import { isAdminRole } from "@/lib/demo-auth";
+import { MaintenanceGate } from "@/components/maintenance-gate";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SplashLoader } from "@/components/splash-loader";
@@ -50,11 +53,9 @@ export default async function RootLayout({
   const displayName = profile?.display_name ?? demoUser?.displayName ?? null;
   const creditsBalance = profile?.credits_balance ?? demoUser?.creditsBalance ?? null;
   const isCampusVerified = profile?.is_campus_verified ?? false;
-  const isModerator =
-    profile?.role === "moderator" ||
-    profile?.role === "admin" ||
-    demoUser?.role === "moderator" ||
-    demoUser?.role === "admin";
+  const userRole = demoUser?.role ?? profile?.role ?? "user";
+  const isModerator = isAdminRole(userRole) || profile?.role === "moderator";
+  const systemSettings = getSystemSettings();
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
@@ -73,12 +74,19 @@ export default async function RootLayout({
           creditsBalance={creditsBalance}
           isCampusVerified={isCampusVerified}
           isModerator={isModerator}
+          userRole={userRole}
         />
         <main
           id="main-content"
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-12 sm:px-6 sm:py-8 md:pb-10"
         >
-          <PageTransition>{children}</PageTransition>
+          <MaintenanceGate
+            maintenanceMode={systemSettings.maintenanceMode}
+            maintenanceMessage={systemSettings.maintenanceMessage}
+            userRole={userRole}
+          >
+            <PageTransition>{children}</PageTransition>
+          </MaintenanceGate>
         </main>
         <SiteFooter />
       </body>

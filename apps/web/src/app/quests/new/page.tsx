@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { isCampusEmailDomain } from "@sidequest/shared";
 import { getCurrentSession } from "@/lib/supabase/server";
 import { PostQuestForm } from "@/components/post-quest-form";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Post a Quest | SideQuest",
@@ -13,10 +15,38 @@ export const dynamic = "force-dynamic";
 
 export default async function NewQuestPage() {
   const session = await getCurrentSession();
+  const isSuperAdmin = session.demoUser?.role === "super_admin";
   const canPostCampusOnly = Boolean(
     session.profile?.is_campus_verified ||
       (session.demoUser ? isCampusEmailDomain(session.demoUser.email) : false),
   );
+
+  if (isSuperAdmin) {
+    return (
+      <div className="mx-auto max-w-xl py-8">
+        <Card className="p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">Super Admin Account</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Super Admin accounts manage platform approvals, users, and system settings rather than
+            posting peer SideQuests.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/admin">
+              <Button className="rounded-xl">Open Super Admin Console</Button>
+            </Link>
+            <Link href="/">
+              <Button variant="outline" className="rounded-xl">
+                Back to Quest Board
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl">

@@ -1,0 +1,910 @@
+"use client";
+
+import * as React from "react";
+import {
+  Activity,
+  Ban,
+  Check,
+  KeyRound,
+  Pencil,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import type { AuditLogEntry, SystemSettings } from "@/lib/admin-store";
+import type { DemoUser, UserRole } from "@/lib/demo-auth";
+import type { AdminUserRecord } from "@/lib/demo-store";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { cn } from "@/lib/utils";
+
+type AdminTab = "approvals" | "users" | "settings" | "audit";
+
+interface AdminDashboardClientProps {
+  actor: DemoUser;
+  initialUsers: AdminUserRecord[];
+  initialSettings: SystemSettings;
+  initialAuditLogs: AuditLogEntry[];
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  user: "User",
+};
+
+export function AdminDashboardClient({
+  actor,
+  initialUsers,
+  initialSettings,
+  initialAuditLogs,
+}: AdminDashboardClientProps) {
+  const isSuperAdmin = actor.role === "super_admin";
+  const [tab, setTab] = React.useState<AdminTab>("approvals");
+  const [users, setUsers] = React.useState<AdminUserRecord[]>(initialUsers);
+  const [settings, setSettings] = React.useState<SystemSettings>(initialSettings);
+  const [auditLogs, setAuditLogs] = React.useState<AuditLogEntry[]>(initialAuditLogs);
+
+  const [search, setSearch] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState<UserRole | "all">("all");
+  const [statusFilter, setStatusFilter] = React.useState<
+    "all" | "approved" | "pending" | "rejected" | "suspended"
+  >("all");
+
+  const [busy, setBusy] = React.useState(false);
+  const [notice, setNotice] = React.useState<{ text: string; isError: boolean } | null>(null);
+
+  // Edit User Modal state
+  const [editingUser, setEditingUser] = React.useState<AdminUserRecord | null>(null);
+  const [editName, setEditName] = React.useState("");
+  const [editEmail, setEditEmail] = React.useState("");
+  const [editCampus, setEditCampus] = React.useState("");
+  const [editBio, setEditBio] = React.useState("");
+
+  // Force Password Reset Modal state
+  const [resetUser, setResetUser] = React.useState<AdminUserRecord | null>(null);
+  const [newPassword, setNewPassword] = React.useState("");
+
+  // Settings draft state
+  const [maintenanceMode, setMaintenanceMode] = React.useState(initialSettings.maintenanceMode);
+  const [maintenanceMessage, setMaintenanceMessage] = React.useState(
+    initialSettings.maintenanceMessage,
+  );
+  const [registrationEnabled, setRegistrationEnabled] = React.useState(
+    initialSettings.registrationEnabled,
+  );
+  const [requireApproval, setRequireApproval] = React.useState(initialSettings.requireApproval);
+
+  const refreshAll = React.useCallback(async (silent = false) => {
+    try {
+      const res = await fetch("/api/admin/overview", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        users?: AdminUserRecord[];
+        settings?: SystemSettings;
+        auditLogs?: AuditLogEntry[];
+      };
+      if (data.users) setUsers(data.users);
+      if (data.settings) {
+        setSettings(data.settings);
+        if (!silent) {
+          setMaintenanceMode(data.settings.maintenanceMode);
+          setMaintenanceMessage(data.settings.maintenanceMessage);
+          setRegistrationEnabled(data.settings.registrationEnabled);
+          setRequireApproval(data.settings.requireApproval);
+        }
+      }
+      if (data.auditLogs) setAuditLogs(data.auditLogs);
+    } catch {
+      // ignore transient poll errors
+    }
+  }, []);
+
+  // Real-time polling every 8 seconds for approvals & audit log
+  React.useEffect(() => {
+    const id = window.setInterval(() => {
+      void refreshAll(true);
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [refreshAll]);
+
+  const runUserAction = async (payload: Record<string, unknown>, successMsg: string) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        users?: AdminUserRecord[];
+        auditLogs?: AuditLogEntry[];
+      };
+      if (!res.ok) {
+        setNotice({ text: data.error || "Action failed.", isError: true });
+        return false;
+      }
+      if (data.users) setUsers(data.users);
+      if (data.auditLogs) setAuditLogs(data.auditLogs);
+      setNotice({ text: successMsg, isError: false });
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          maintenanceMode,
+          maintenanceMessage,
+          registrationEnabled,
+          requireApproval,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        settings?: SystemSettings;
+        auditLogs?: AuditLogEntry[];
+      };
+      if (!res.ok || !data.settings) {
+        setNotice({ text: data.error || "Failed to update settings.", isError: true });
+        return;
+      }
+      setSettings(data.settings);
+      if (data.auditLogs) setAuditLogs(data.auditLogs);
+      setNotice({ text: "Global system settings updated.", isError: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pendingUsers = React.useMemo(
+    () => users.filter((u) => u.approvalStatus === "pending"),
+    [users],
+  );
+
+  const filteredUsers = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (statusFilter === "suspended" && !u.isSuspended) return false;
+      if (
+        statusFilter !== "all" &&
+        statusFilter !== "suspended" &&
+        u.approvalStatus !== statusFilter
+      ) {
+        return false;
+      }
+      if (q) {
+        const hay = `${u.displayName} ${u.username} ${u.email} ${u.campusName ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [users, search, roleFilter, statusFilter]);
+
+  const openEditModal = (u: AdminUserRecord) => {
+    setEditingUser(u);
+    setEditName(u.displayName);
+    setEditEmail(u.email);
+    setEditCampus(u.campusName ?? "");
+    setEditBio(u.bio ?? "");
+  };
+
+  const generateStrongPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$";
+    let out = "";
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    for (const b of bytes) out += chars[b % chars.length];
+    setNewPassword(out);
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      {notice ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "sq-drawer-in flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium",
+            notice.isError
+              ? "border-destructive/30 bg-destructive/10 text-destructive"
+              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
+          )}
+        >
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+            className="rounded-lg p-1 hover:bg-black/5"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <Card className="p-4">
+          <p className="text-xs font-medium text-muted-foreground">Pending Approvals</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">
+            {pendingUsers.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">Awaiting review</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-muted-foreground">Total Accounts</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums">{users.length}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {users.filter((u) => u.isSuspended).length} suspended
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-muted-foreground">Admin &amp; Super Admin</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
+            {users.filter((u) => u.role !== "user").length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">RBAC privileged</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs font-medium text-muted-foreground">System Status</p>
+          <p
+            className={cn(
+              "mt-1 font-mono text-lg font-bold",
+              settings.maintenanceMode ? "text-destructive" : "text-emerald-600",
+            )}
+          >
+            {settings.maintenanceMode ? "MAINTENANCE" : "OPERATIONAL"}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Sign-ups: {settings.registrationEnabled ? "Open" : "Closed"}
+          </p>
+        </Card>
+      </div>
+
+      {/* Navigation Tabs + Refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "approvals", label: `Approval Queue (${pendingUsers.length})`, icon: UserCheck },
+              { id: "users", label: "User Directory", icon: Users },
+              { id: "settings", label: "System Settings", icon: Settings },
+              { id: "audit", label: "Live Audit Log", icon: Activity },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors",
+                tab === id
+                  ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
+                  : "border-input bg-card text-foreground hover:border-primary/40 hover:bg-muted",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void refreshAll(false)}
+          className="gap-1.5 rounded-xl"
+        >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Sync Now</span>
+        </Button>
+      </div>
+
+      {/* TAB 1: APPROVAL QUEUE */}
+      {tab === "approvals" ? (
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>Registration Approval Queue</CardTitle>
+            <CardDescription>
+              New user sign-ups remain in pending state until approved or rejected.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {pendingUsers.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted-foreground">
+                No pending registrations right now. New sign-ups will appear here automatically.
+              </p>
+            ) : (
+              <div className="divide-y">
+                {pendingUsers.map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:px-6"
+                  >
+                    <div className="flex items-start gap-3">
+                      <UserAvatar name={u.displayName} className="h-10 w-10 shrink-0 text-xs" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold">{u.displayName}</span>
+                          <span className="text-xs text-muted-foreground">@{u.username}</span>
+                          <Badge variant="secondary">Pending</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {u.email}
+                          {u.campusName ? ` • ${u.campusName}` : ""}
+                        </p>
+                        {u.bio ? (
+                          <p className="mt-1 text-xs text-foreground/85">{u.bio}</p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                          void runUserAction(
+                            { action: "approve", userId: u.id },
+                            `Approved ${u.displayName} (@${u.username}).`,
+                          )
+                        }
+                        className="gap-1.5 rounded-xl"
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Approve</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          void runUserAction(
+                            { action: "reject", userId: u.id },
+                            `Rejected ${u.displayName} (@${u.username}).`,
+                          )
+                        }
+                        className="gap-1.5 rounded-xl text-destructive hover:bg-destructive/10"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Reject</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* TAB 2: USER DIRECTORY */}
+      {tab === "users" ? (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-col gap-3 border-b">
+            <div>
+              <CardTitle>User Directory</CardTitle>
+              <CardDescription>
+                Edit details, assign RBAC roles, suspend accounts, or force-reset passwords.
+              </CardDescription>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name, @username, email, campus..."
+                  className="h-9 rounded-xl pl-9 pr-3 text-xs"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <CustomSelect
+                  id="admin-role-filter"
+                  variant="pill"
+                  ariaLabel="Filter by role"
+                  value={roleFilter}
+                  onChange={(v) => setRoleFilter(v as UserRole | "all")}
+                  options={[
+                    { value: "all", label: "All roles" },
+                    { value: "super_admin", label: "Super Admin" },
+                    { value: "admin", label: "Admin" },
+                    { value: "user", label: "User" },
+                  ]}
+                />
+                <CustomSelect
+                  id="admin-status-filter"
+                  variant="pill"
+                  ariaLabel="Filter by status"
+                  value={statusFilter}
+                  onChange={(v) =>
+                    setStatusFilter(
+                      v as "all" | "approved" | "pending" | "rejected" | "suspended",
+                    )
+                  }
+                  options={[
+                    { value: "all", label: "All statuses" },
+                    { value: "approved", label: "Approved" },
+                    { value: "pending", label: "Pending" },
+                    { value: "rejected", label: "Rejected" },
+                    { value: "suspended", label: "Suspended" },
+                  ]}
+                />
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <th className="px-4 py-3 sm:px-5">User</th>
+                    <th className="px-4 py-3 sm:px-5">Role</th>
+                    <th className="px-4 py-3 sm:px-5">Status</th>
+                    <th className="px-4 py-3 text-right sm:px-5">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {filteredUsers.map((u) => (
+                    <tr key={u.id} className="hover:bg-muted/30">
+                      <td className="px-4 py-3.5 sm:px-5">
+                        <div className="flex items-center gap-3">
+                          <UserAvatar name={u.displayName} className="h-9 w-9 shrink-0 text-xs" />
+                          <div className="min-w-0">
+                            <p className="font-semibold">{u.displayName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              @{u.username} • {u.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 sm:px-5">
+                        {isSuperAdmin ? (
+                          <CustomSelect
+                            id={`role-${u.id}`}
+                            variant="pill"
+                            ariaLabel={`Role for ${u.displayName}`}
+                            value={u.role}
+                            onChange={(val) =>
+                              void runUserAction(
+                                { action: "assign_role", userId: u.id, role: val },
+                                `Assigned ${ROLE_LABELS[val as UserRole]} role to ${u.displayName}.`,
+                              )
+                            }
+                            options={[
+                              { value: "user", label: "User" },
+                              { value: "admin", label: "Admin" },
+                              { value: "super_admin", label: "Super Admin" },
+                            ]}
+                          />
+                        ) : (
+                          <Badge variant={u.role === "super_admin" ? "default" : "secondary"}>
+                            {ROLE_LABELS[u.role]}
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 sm:px-5">
+                        <div className="flex flex-wrap gap-1">
+                          <Badge
+                            variant={
+                              u.approvalStatus === "approved"
+                                ? "accent"
+                                : u.approvalStatus === "pending"
+                                  ? "secondary"
+                                  : "outline"
+                            }
+                          >
+                            {u.approvalStatus}
+                          </Badge>
+                          {u.isSuspended ? (
+                            <Badge variant="outline" className="border-destructive text-destructive">
+                              Suspended
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-right sm:px-5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openEditModal(u)}
+                            className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+                          >
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
+                            <span>Edit</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setResetUser(u);
+                              setNewPassword("");
+                            }}
+                            className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+                          >
+                            <KeyRound className="h-3 w-3" aria-hidden="true" />
+                            <span>Reset PW</span>
+                          </Button>
+                          {u.id !== actor.id ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() =>
+                                void runUserAction(
+                                  {
+                                    action: "toggle_suspend",
+                                    userId: u.id,
+                                    isSuspended: !u.isSuspended,
+                                  },
+                                  u.isSuspended
+                                    ? `Unsuspended ${u.displayName}.`
+                                    : `Suspended ${u.displayName}.`,
+                                )
+                              }
+                              className={cn(
+                                "h-8 gap-1 rounded-xl px-2.5 text-xs",
+                                !u.isSuspended && "text-destructive hover:bg-destructive/10",
+                              )}
+                            >
+                              <Ban className="h-3 w-3" aria-hidden="true" />
+                              <span>{u.isSuspended ? "Unsuspend" : "Suspend"}</span>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* TAB 3: GLOBAL SYSTEM SETTINGS */}
+      {tab === "settings" ? (
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <CardTitle>Global System Settings</CardTitle>
+                <CardDescription>
+                  Platform-wide toggles controlled exclusively by Super Admin.
+                </CardDescription>
+              </div>
+              <Badge variant={isSuperAdmin ? "accent" : "outline"}>
+                {isSuperAdmin ? "Super Admin Authority" : "Read-Only (Super Admin Only)"}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSaveSettings} className="flex flex-col gap-5">
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-4">
+                <div>
+                  <p className="text-sm font-bold">Maintenance Mode</p>
+                  <p className="text-xs text-muted-foreground">
+                    Blocks non-admin users from signing in or using the platform during updates.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={maintenanceMode}
+                  disabled={!isSuperAdmin}
+                  onChange={(e) => setMaintenanceMode(e.target.checked)}
+                  className="h-5 w-5 accent-[hsl(var(--primary))]"
+                />
+              </label>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="maintenance-msg" className="text-sm font-semibold">
+                  Maintenance Banner Message
+                </label>
+                <Textarea
+                  id="maintenance-msg"
+                  value={maintenanceMessage}
+                  disabled={!isSuperAdmin}
+                  onChange={(e) => setMaintenanceMessage(e.target.value)}
+                  rows={2}
+                />
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-4">
+                <div>
+                  <p className="text-sm font-bold">Allow New User Registrations</p>
+                  <p className="text-xs text-muted-foreground">
+                    When disabled, new sign-ups are blocked platform-wide.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={registrationEnabled}
+                  disabled={!isSuperAdmin}
+                  onChange={(e) => setRegistrationEnabled(e.target.checked)}
+                  className="h-5 w-5 accent-[hsl(var(--primary))]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-4">
+                <div>
+                  <p className="text-sm font-bold">Require Super Admin Approval for Sign-Ups</p>
+                  <p className="text-xs text-muted-foreground">
+                    Hold new registrations in Pending state until approved in the Approval Queue.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={requireApproval}
+                  disabled={!isSuperAdmin}
+                  onChange={(e) => setRequireApproval(e.target.checked)}
+                  className="h-5 w-5 accent-[hsl(var(--primary))]"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                <p className="text-xs text-muted-foreground">
+                  Last updated {new Date(settings.updatedAt).toLocaleString()} by{" "}
+                  <span className="font-semibold text-foreground">{settings.updatedBy}</span>
+                </p>
+                <Button
+                  type="submit"
+                  disabled={busy || !isSuperAdmin}
+                  className="rounded-xl"
+                >
+                  Save System Settings
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* TAB 4: LIVE AUDIT LOG */}
+      {tab === "audit" ? (
+        <Card className="overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between border-b">
+            <div>
+              <CardTitle>Real-Time Audit Log</CardTitle>
+              <CardDescription>
+                Every administrative action tracked with actor, target, and timestamp (auto-syncs
+                every 8s).
+              </CardDescription>
+            </div>
+            <Badge variant="secondary" className="font-mono">
+              {auditLogs.length} events
+            </Badge>
+          </CardHeader>
+          <CardContent className="p-0">
+            {auditLogs.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted-foreground">
+                No administrative events recorded yet.
+              </p>
+            ) : (
+              <div className="divide-y">
+                {auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center sm:px-6"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="outline" className="font-mono text-[11px]">
+                          {log.action}
+                        </Badge>
+                        <span className="text-xs font-semibold text-foreground">
+                          {log.actorEmail}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          ({ROLE_LABELS[log.actorRole]})
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{log.details}</p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {new Date(log.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* Edit User Details Modal */}
+      {editingUser ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setEditingUser(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-lg font-bold">Edit User Details</h3>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await runUserAction(
+                  {
+                    action: "update_details",
+                    userId: editingUser.id,
+                    displayName: editName,
+                    email: editEmail,
+                    campusName: editCampus || null,
+                    bio: editBio || null,
+                  },
+                  `Updated details for ${editName}.`,
+                );
+                if (ok) setEditingUser(null);
+              }}
+              className="mt-4 flex flex-col gap-3"
+            >
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold">Full Name</label>
+                <Input value={editName} onChange={(e) => setEditName(e.target.value)} required />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold">Email</label>
+                <Input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold">Campus / Organization</label>
+                <Input value={editCampus} onChange={(e) => setEditCampus(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-semibold">Bio</label>
+                <Textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={2} />
+              </div>
+              <div className="mt-2 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingUser(null)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={busy} className="rounded-xl">
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Force Reset Password Modal */}
+      {resetUser ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setResetUser(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+                <h3 className="text-lg font-bold">Force Reset Password</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetUser(null)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await runUserAction(
+                  {
+                    action: "force_reset_password",
+                    userId: resetUser.id,
+                    newPassword,
+                  },
+                  `Password force-reset (salted scrypt hash) for @${resetUser.username}.`,
+                );
+                if (ok) setResetUser(null);
+              }}
+              className="mt-4 flex flex-col gap-3"
+            >
+              <p className="text-xs text-muted-foreground">
+                Set a new password immediately for{" "}
+                <span className="font-bold text-foreground">
+                  {resetUser.displayName} (@{resetUser.username})
+                </span>
+                . Stored securely using salted scrypt hashing.
+              </p>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="force-reset-pw" className="text-xs font-semibold">
+                  New Password (min 8 chars)
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    id="force-reset-pw"
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={8}
+                    required
+                    placeholder="Enter or generate strong password"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={generateStrongPassword}
+                    className="shrink-0 rounded-xl text-xs"
+                  >
+                    Generate
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-2 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setResetUser(null)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={busy} className="rounded-xl">
+                  Apply Password Reset
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

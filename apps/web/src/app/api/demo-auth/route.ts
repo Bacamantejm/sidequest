@@ -109,6 +109,16 @@ export async function POST(request: Request) {
     if (result.error || !result.user) {
       return NextResponse.json({ error: result.error ?? "Signup failed." }, { status: 400 });
     }
+    if (result.pendingApproval) {
+      return NextResponse.json(
+        {
+          pendingApproval: true,
+          message:
+            "Account created! Your registration is pending Super Admin approval before you can sign in.",
+        },
+        { status: 201 },
+      );
+    }
     return attachSessionCookie(NextResponse.json({ user: result.user }), result.user);
   }
 
@@ -132,7 +142,10 @@ export async function POST(request: Request) {
 
     const result = authenticateDemoAccount({ email, password });
     if (result.error || !result.user) {
-      return NextResponse.json({ error: result.error ?? "Invalid credentials." }, { status: 401 });
+      return NextResponse.json(
+        { error: result.error ?? "Invalid credentials." },
+        { status: result.status ?? 401 },
+      );
     }
     return attachSessionCookie(NextResponse.json({ user: result.user }), result.user);
   }

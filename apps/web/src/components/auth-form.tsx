@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import type { Provider } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, createOAuthClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,10 +70,27 @@ export function AuthForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = (await res.json()) as { error?: string; user?: unknown };
+    const data = (await res.json()) as {
+      error?: string;
+      user?: unknown;
+      pendingApproval?: boolean;
+      message?: string;
+    };
     if (!res.ok) {
       setStatus({ text: data.error || "Authentication failed.", isError: true });
       return false;
+    }
+    if (data.pendingApproval) {
+      setStatus({
+        text:
+          data.message ||
+          "Account created! Waiting for Super Admin approval before you can sign in.",
+        isError: false,
+      });
+      setMode("signin");
+      setPassword("");
+      setConfirmPassword("");
+      return true;
     }
     router.push("/");
     router.refresh();
@@ -152,17 +169,25 @@ export function AuthForm() {
 
   const handleOAuthLogin = async (provider: Provider) => {
     setStatus(null);
-    const supabase = createClient();
+    const supabase = createOAuthClient();
     if (!supabase) {
-      await callLocalDemoAuth({ action: "oauth", provider });
+      setStatus({
+        text: `Real ${provider} OAuth login requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local with ${provider} enabled in Supabase Auth.`,
+        isError: true,
+      });
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) {
-      setStatus({ text: error.message, isError: true });
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
+        setStatus({ text: error.message, isError: true });
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
