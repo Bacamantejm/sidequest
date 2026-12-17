@@ -106,7 +106,9 @@ dialog::backdrop {
 .sq-field-control {
   font: inherit;
   font-size: max(1rem, 1em);
+  block-size: 48px;
   min-block-size: 48px;
+  line-height: 1.25;
 }
 
 .sq-field-control:user-invalid,

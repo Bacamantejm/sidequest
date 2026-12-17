@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import type { Quest, QuestCategoryId, RewardType } from "@sidequest/shared";
@@ -6,12 +7,20 @@ import { DEMO_QUESTS } from "@/lib/demo-data";
 import type { DemoUser } from "@/lib/demo-auth";
 import { holdDemoQuestEscrow } from "@/lib/demo-wallet";
 
-const QUESTS_PATH = path.join(process.cwd(), ".demo-quests.json");
+const PRIMARY_QUESTS_PATH = path.join(process.cwd(), ".demo-quests.json");
+const FALLBACK_QUESTS_PATH = path.join(os.tmpdir(), "sidequest-demo-quests.json");
+
+function getReadablePath(): string | null {
+  if (fs.existsSync(PRIMARY_QUESTS_PATH)) return PRIMARY_QUESTS_PATH;
+  if (fs.existsSync(FALLBACK_QUESTS_PATH)) return FALLBACK_QUESTS_PATH;
+  return null;
+}
 
 function readCustomQuests(): Quest[] {
-  if (!fs.existsSync(QUESTS_PATH)) return [];
+  const filePath = getReadablePath();
+  if (!filePath) return [];
   try {
-    const raw = JSON.parse(fs.readFileSync(QUESTS_PATH, "utf8"));
+    const raw = JSON.parse(fs.readFileSync(filePath, "utf8"));
     return Array.isArray(raw) ? (raw as Quest[]) : [];
   } catch {
     return [];
@@ -19,7 +28,12 @@ function readCustomQuests(): Quest[] {
 }
 
 function writeCustomQuests(quests: Quest[]): void {
-  fs.writeFileSync(QUESTS_PATH, JSON.stringify(quests, null, 2), "utf8");
+  const json = JSON.stringify(quests, null, 2);
+  try {
+    fs.writeFileSync(PRIMARY_QUESTS_PATH, json, "utf8");
+  } catch {
+    fs.writeFileSync(FALLBACK_QUESTS_PATH, json, "utf8");
+  }
 }
 
 export function getAllDemoQuests(): Quest[] {

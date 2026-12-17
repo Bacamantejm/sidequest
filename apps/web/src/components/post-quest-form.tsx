@@ -15,6 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -32,6 +33,7 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
 
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [launchSuccess, setLaunchSuccess] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   const validateSingleField = (field: string) => {
@@ -95,9 +97,12 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
         if (!fieldErrors[key]) fieldErrors[key] = issue.message;
       }
       setErrors(fieldErrors);
+      setStatusMessage("Please check the highlighted fields above before launching.");
       const firstKey = Object.keys(fieldErrors)[0];
       if (firstKey) {
-        document.getElementById(`field-${firstKey}`)?.focus();
+        const el = document.getElementById(`field-${firstKey}`);
+        el?.focus();
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
       return;
     }
@@ -116,7 +121,8 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
           setStatusMessage(data.error || "Please sign in first to publish a SideQuest.");
           return;
         }
-        router.push(`/quests/${data.quest.id}`);
+        setLaunchSuccess(true);
+        router.push(`/?launched=${data.quest.id}`);
         router.refresh();
         return;
       }
@@ -138,7 +144,9 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
         return;
       }
 
-      router.push(`/quests/${questId}`);
+      setLaunchSuccess(true);
+      router.push(`/?launched=${questId}`);
+      router.refresh();
     } finally {
       setSubmitting(false);
     }
@@ -332,38 +340,37 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
               <label htmlFor="field-duration" className="text-sm font-semibold">
                 Promise Timer
               </label>
-              <select
+              <CustomSelect
                 id="field-duration"
-                name="promised_duration_minutes"
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="sq-field-control rounded-lg border border-input bg-card px-3 text-sm"
-              >
-                {PROMISE_DURATION_PRESETS.map((preset) => (
-                  <option key={preset.minutes} value={preset.minutes}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
+                variant="field"
+                ariaLabel="Promise Timer"
+                className="sm:w-full"
+                value={String(durationMinutes)}
+                onChange={(val) => setDurationMinutes(Number(val))}
+                options={PROMISE_DURATION_PRESETS.map((preset) => ({
+                  value: String(preset.minutes),
+                  label: preset.label,
+                }))}
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="field-max_helpers" className="text-sm font-semibold">
                 Helpers Needed (Team-Up)
               </label>
-              <select
+              <CustomSelect
                 id="field-max_helpers"
-                name="max_helpers"
-                value={maxHelpers}
-                onChange={(e) => setMaxHelpers(Number(e.target.value))}
-                className="sq-field-control rounded-lg border border-input bg-card px-3 text-sm"
-              >
-                {[1, 2, 3, 4, 5].map((count) => (
-                  <option key={count} value={count}>
-                    {count === 1 ? "1 Helper (Solo Quest)" : `${count} Helpers (Team-Up Quest)`}
-                  </option>
-                ))}
-              </select>
+                variant="field"
+                ariaLabel="Helpers Needed"
+                className="sm:w-full"
+                value={String(maxHelpers)}
+                onChange={(val) => setMaxHelpers(Number(val))}
+                options={[1, 2, 3, 4, 5].map((count) => ({
+                  value: String(count),
+                  label:
+                    count === 1 ? "1 Helper (Solo Quest)" : `${count} Helpers (Team-Up Quest)`,
+                }))}
+              />
             </div>
           </div>
 
@@ -394,15 +401,36 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
             ) : null}
           </div>
 
-          {statusMessage ? (
-            <div role="status" aria-live="polite" className="rounded-xl border bg-muted p-3 text-sm">
+          {launchSuccess ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="sq-drawer-in rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm font-semibold text-emerald-900 dark:text-emerald-200"
+            >
+              SideQuest launched! Redirecting to the Quest Board...
+            </div>
+          ) : statusMessage ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="sq-drawer-in rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm font-medium text-destructive"
+            >
               {statusMessage}
             </div>
           ) : null}
 
           <div className="flex justify-end border-t pt-4">
-            <Button type="submit" size="lg" disabled={submitting} className="w-full sm:w-auto">
-              {submitting ? "Publishing Quest..." : "Launch SideQuest"}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting || launchSuccess}
+              className="w-full rounded-xl sm:w-auto"
+            >
+              {launchSuccess
+                ? "Launched!"
+                : submitting
+                  ? "Publishing Quest..."
+                  : "Launch SideQuest"}
             </Button>
           </div>
         </form>

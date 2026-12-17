@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import {
   QUEST_CATEGORIES,
   QUEST_CATEGORY_MAP,
@@ -11,9 +11,9 @@ import {
   type QuestCategoryId,
   type RewardType,
 } from "@sidequest/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,18 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
   const [teamUpOnly, setTeamUpOnly] = React.useState(false);
   const [tiny15Only, setTiny15Only] = React.useState(false);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [launchedQuestId, setLaunchedQuestId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const launched = params.get("launched");
+    if (launched) {
+      setLaunchedQuestId(launched);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("launched");
+      window.history.replaceState({}, "", url.pathname + url.search);
+    }
+  }, []);
 
   const activeExtraFilterCount =
     (selectedReward !== "all" ? 1 : 0) +
@@ -67,6 +79,35 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
 
   return (
     <div className="flex flex-col gap-5">
+      {launchedQuestId ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="sq-drawer-in flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span>SideQuest launched! Your quest is live on the board below.</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/quests/${launchedQuestId}`}
+              className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              View Quest →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setLaunchedQuestId(null)}
+              aria-label="Dismiss launch notice"
+              className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-500/15"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Open Quest Board</h2>
@@ -182,29 +223,20 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
               className="sq-drawer-in flex flex-col gap-2 border-t pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <div className="relative inline-flex w-full items-center sm:w-auto">
-                  <label htmlFor="reward-filter" className="visually-hidden">
-                    Reward type
-                  </label>
-                  <select
-                    id="reward-filter"
-                    name="reward_type"
-                    value={selectedReward}
-                    onChange={(e) => setSelectedReward(e.target.value as RewardType | "all")}
-                    className="h-9 w-full appearance-none rounded-full border border-input bg-background pl-3.5 pr-8 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 sm:w-auto"
-                  >
-                    <option value="all">All reward types</option>
-                    {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => (
-                      <option key={type} value={type}>
-                        {REWARD_TYPE_LABELS[type]}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </div>
+                <CustomSelect
+                  id="reward-filter"
+                  variant="pill"
+                  ariaLabel="Reward type"
+                  value={selectedReward}
+                  onChange={(val) => setSelectedReward(val as RewardType | "all")}
+                  options={[
+                    { value: "all", label: "All reward types" },
+                    ...(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => ({
+                      value: type,
+                      label: REWARD_TYPE_LABELS[type],
+                    })),
+                  ]}
+                />
 
                 <button
                   type="button"
@@ -344,11 +376,11 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                   </p>
                 </div>
 
-                {/* Bottom centered pill CTA */}
+                {/* Bottom centered modern CTA */}
                 <div className="relative z-10 mt-2 flex justify-center">
                   <Link
                     href={`/quests/${quest.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4214D1] to-[#6D4AFF] px-6 py-2.5 font-mono text-xs font-bold tabular-nums text-white shadow-sm transition-all duration-200 group-hover/card:px-7 group-hover/card:shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#4214D1] to-[#6D4AFF] px-5 py-2.5 font-mono text-xs font-bold tabular-nums text-white shadow-sm transition-all duration-200 group-hover/card:px-6 group-hover/card:shadow-glow"
                   >
                     <span>{rewardLabel}</span>
                     <span

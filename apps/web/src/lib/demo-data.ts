@@ -303,6 +303,127 @@ export const DEMO_LEADERBOARD: LeaderboardEntry[] = [
   },
 ];
 
+export interface HeroReviewItem {
+  id: string;
+  reviewerName: string;
+  questTitle: string;
+  rating: number;
+  sticker: string;
+  comment: string;
+  createdAt: string;
+}
+
+export interface HeroSpotlight {
+  bio: string;
+  campusName: string | null;
+  avgRating: number;
+  specialty: string;
+  rankReason: string;
+  badges: string[];
+  reviews: HeroReviewItem[];
+}
+
+export const DEMO_HERO_SPOTLIGHTS: Record<string, HeroSpotlight> = {
+  [DEMO_PROFILES[1]!.id]: {
+    bio: DEMO_PROFILES[1]!.bio,
+    campusName: DEMO_PROFILES[1]!.campus_name,
+    avgRating: 4.95,
+    specialty: "Art, Design & Math Tutoring",
+    rankReason:
+      "6 quests completed this week with 5 Happy-Helper Stickers and zero missed Promise Timers.",
+    badges: ["Campus Verified", "Neighbor Hero", "Super Kind Friend"],
+    reviews: [
+      {
+        id: "rev-mika-1",
+        reviewerName: "Kai Santos",
+        questTitle: "Canva Pitch Deck Cleanup (12 Slides)",
+        rating: 5,
+        sticker: "Wholesome Vibes",
+        comment:
+          "Turned our messy group slides into a clean, cohesive presentation in under 25 minutes!",
+        createdAt: "2 days ago",
+      },
+      {
+        id: "rev-mika-2",
+        reviewerName: "Jules Reyes",
+        questTitle: "Calculus II Integration Review",
+        rating: 5,
+        sticker: "Big Brain",
+        comment:
+          "Explained every step patiently without making me feel dumb. Lifesaver before finals.",
+        createdAt: "4 days ago",
+      },
+      {
+        id: "rev-mika-3",
+        reviewerName: "Paolo Cruz",
+        questTitle: "Org Event Poster & Chibi Sticker",
+        rating: 5,
+        sticker: "Shiny Star",
+        comment: "Super responsive in Safe Talk Box and delivered two extra color variants.",
+        createdAt: "6 days ago",
+      },
+    ],
+  },
+  [DEMO_PROFILES[0]!.id]: {
+    bio: DEMO_PROFILES[0]!.bio,
+    campusName: DEMO_PROFILES[0]!.campus_name,
+    avgRating: 4.9,
+    specialty: "MLBB Duo Carry & Frontend Fixes",
+    rankReason:
+      "4 quests completed this week including a 2-star ranked duo carry and quick React layout reviews.",
+    badges: ["Campus Verified", "Game Wizard", "Fast Helper"],
+    reviews: [
+      {
+        id: "rev-kai-1",
+        reviewerName: "Mikaela Tan",
+        questTitle: "Quick 15-Min Feedback on Portfolio Hero",
+        rating: 5,
+        sticker: "Fast Hands",
+        comment: "Spotted mobile overflow issues immediately and gave exact Tailwind fixes.",
+        createdAt: "1 day ago",
+      },
+      {
+        id: "rev-kai-2",
+        reviewerName: "Liam Bautista",
+        questTitle: "MLBB Mythic Duo — Tank/Roam Support",
+        rating: 5,
+        sticker: "MVP Carry",
+        comment: "Chill comms, zero toxicity, 3-game winstreak straight to Mythic!",
+        createdAt: "3 days ago",
+      },
+    ],
+  },
+  [DEMO_PROFILES[2]!.id]: {
+    bio: DEMO_PROFILES[2]!.bio,
+    campusName: null,
+    avgRating: 4.8,
+    specialty: "Everyday Errands & Team-Up Quests",
+    rankReason:
+      "3 quests completed this week with strong Team-Up collaboration and fast check-ins.",
+    badges: ["Team Player", "Fast Helper"],
+    reviews: [
+      {
+        id: "rev-jules-1",
+        reviewerName: "Mikaela Tan",
+        questTitle: "Team-Up: Move 4 Dorm Boxes + Study Desk",
+        rating: 5,
+        sticker: "MVP Carry",
+        comment: "Showed up right on time, brought extra tape, and finished 10 mins early.",
+        createdAt: "3 days ago",
+      },
+      {
+        id: "rev-jules-2",
+        reviewerName: "Bea Navarro",
+        questTitle: "15-Min Laptop Audio Troubleshooting",
+        rating: 4,
+        sticker: "Fast Hands",
+        comment: "Walked me through the driver reset cleanly in Safe Talk Box.",
+        createdAt: "5 days ago",
+      },
+    ],
+  },
+};
+
 export const DEMO_REPORTS: SafetyReport[] = [
   {
     id: "rep-1",

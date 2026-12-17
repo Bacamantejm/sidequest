@@ -53,12 +53,12 @@ export default async function HomePage() {
 
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <Link href="/quests/new" tabIndex={-1}>
-                <Button className="rounded-full px-6 font-semibold">Post Quest</Button>
+                <Button className="rounded-xl px-6 font-semibold">Post Quest</Button>
               </Link>
               <Link href="/leaderboard" tabIndex={-1}>
                 <Button
                   variant="outline"
-                  className="rounded-full bg-card px-6 font-semibold hover:bg-muted"
+                  className="rounded-xl bg-card px-6 font-semibold hover:bg-muted"
                 >
                   Neighbor Heroes
                 </Button>

@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ChevronDown,
   LayoutGrid,
+  LogOut,
   Menu,
   PlusCircle,
+  Settings,
   ShieldAlert,
   Sparkles,
   Trophy,
   UserCircle2,
+  Wallet,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +54,9 @@ export function SiteHeader({
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   const handleSignOut = async () => {
     await fetch("/api/demo-auth", {
@@ -67,7 +74,26 @@ export function SiteHeader({
 
   useEffect(() => {
     setMenuOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAccountOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [accountOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -78,11 +104,10 @@ export function SiteHeader({
 
   const showModeration = Boolean(isModerator) || !isConfigured;
 
-  const navItems: NavItem[] = [
+  const desktopNavItems: NavItem[] = [
     { href: "/", label: "Quest Board", icon: LayoutGrid },
     { href: "/rewards", label: "Treat Shop", icon: Sparkles },
     { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
-    { href: "/profile", label: userDisplayName ?? "Profile", icon: UserCircle2 },
   ];
 
   const hideChrome = pathname.startsWith("/auth");
@@ -115,7 +140,7 @@ export function SiteHeader({
 
           {/* Desktop nav */}
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            {navItems.map(({ href, label, icon: Icon, iconClass }) => {
+            {desktopNavItems.map(({ href, label }) => {
               const active = isActive(pathname, href);
               return (
                 <Link
@@ -128,11 +153,6 @@ export function SiteHeader({
                   )}
                 >
                   <span>{label}</span>
-                  {href === "/profile" && isCampusVerified ? (
-                    <Badge variant="accent" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                      Verified
-                    </Badge>
-                  ) : null}
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -148,36 +168,124 @@ export function SiteHeader({
               <Link href="/wallet" title="Open Treat Jar Wallet">
                 <Badge
                   variant="secondary"
-                  className="ml-1 px-3 py-1 font-mono text-xs tabular-nums transition hover:bg-secondary/80"
+                  className="ml-1 rounded-xl px-3 py-1.5 font-mono text-xs tabular-nums transition hover:bg-secondary/80"
                 >
                   {creditsBalance} Credits
                 </Badge>
               </Link>
             ) : null}
 
-            <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+            <span className="mx-1.5 h-6 w-px bg-border" aria-hidden="true" />
 
             <Link href="/quests/new" tabIndex={-1}>
-              <Button size="sm" className="gap-1.5 rounded-full px-4">
+              <Button size="sm" className="gap-1.5 rounded-xl px-4">
                 <PlusCircle className="h-4 w-4" aria-hidden="true" />
                 <span>Post Quest</span>
               </Button>
             </Link>
+
             {!userDisplayName ? (
               <Link href="/auth/login" tabIndex={-1}>
-                <Button size="sm" variant="outline" className="rounded-full px-4">
+                <Button size="sm" variant="outline" className="rounded-xl px-4">
                   Sign In
                 </Button>
               </Link>
             ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleSignOut}
-                className="rounded-full px-4"
-              >
-                Sign Out
-              </Button>
+              <div ref={accountRef} className="relative ml-1">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((v) => !v)}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  aria-label="Account and settings menu"
+                  title={userDisplayName}
+                  className={cn(
+                    "inline-flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-muted/60",
+                    accountOpen && "border-primary/50 bg-muted/60",
+                  )}
+                >
+                  <UserAvatar
+                    name={userDisplayName}
+                    className="h-7 w-7 rounded-lg text-[11px]"
+                  />
+                  <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200",
+                      accountOpen && "rotate-180 text-primary",
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {accountOpen ? (
+                  <div
+                    role="menu"
+                    className="sq-drawer-in absolute right-0 z-50 mt-2 w-60 rounded-2xl border bg-card p-1.5 shadow-xl"
+                  >
+                    <div className="border-b px-3 py-2.5">
+                      <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        {isCampusVerified ? (
+                          <Badge variant="accent" className="px-1.5 py-0 text-[10px]">
+                            Campus Verified
+                          </Badge>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground">Account &amp; Settings</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-0.5 py-1">
+                      <Link
+                        href="/profile"
+                        role="menuitem"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        <UserCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                        <span>Profile &amp; Settings</span>
+                      </Link>
+                      <Link
+                        href="/wallet"
+                        role="menuitem"
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Wallet className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                          <span>Treat Jar Wallet</span>
+                        </span>
+                        {typeof creditsBalance === "number" ? (
+                          <span className="font-mono text-xs font-bold text-primary">
+                            {creditsBalance}
+                          </span>
+                        ) : null}
+                      </Link>
+                      {showModeration ? (
+                        <Link
+                          href="/moderation"
+                          role="menuitem"
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                        >
+                          <ShieldAlert className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          <span>Moderation Queue</span>
+                        </Link>
+                      ) : null}
+                    </div>
+
+                    <div className="border-t pt-1">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleSignOut}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             )}
           </nav>
 
