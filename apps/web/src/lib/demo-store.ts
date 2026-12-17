@@ -89,7 +89,7 @@ const SEEDED_ACCOUNTS: Array<{
 }> = [
   {
     id: "00000000-0000-0000-0000-000000000001",
-    email: "admin@sidequest.local",
+    email: "superadmin@sidequest.local",
     username: "super_admin",
     displayName: "Super Admin",
     campusName: "SideQuest HQ",
@@ -101,7 +101,23 @@ const SEEDED_ACCOUNTS: Array<{
     level: 10,
     questsCompletedCount: 42,
     role: "super_admin",
-    password: "SideQuestAdmin123!",
+    password: "SideQuest123!",
+  },
+  {
+    id: "00000000-0000-0000-0000-000000000002",
+    email: "admin@sidequest.local",
+    username: "admin_ops",
+    displayName: "Platform Admin",
+    campusName: "SideQuest HQ",
+    address: "Operations Desk",
+    phone: "09170000002",
+    bio: "Platform Admin for approvals and moderation.",
+    creditsBalance: 500,
+    xp: 1200,
+    level: 6,
+    questsCompletedCount: 20,
+    role: "admin",
+    password: "SideQuest123!",
   },
   {
     id: "11111111-1111-1111-1111-111111111111",
@@ -156,7 +172,9 @@ const SEEDED_ACCOUNTS: Array<{
 function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
   let changed = false;
   for (const seed of SEEDED_ACCOUNTS) {
-    const existing = accounts.find((a) => a.email.toLowerCase() === seed.email);
+    const existing = accounts.find(
+      (a) => a.id === seed.id || a.email.toLowerCase() === seed.email,
+    );
     if (!existing) {
       accounts.push({
         id: seed.id,
@@ -180,8 +198,20 @@ function ensureSeeded(accounts: StoredDemoAccount[]): StoredDemoAccount[] {
       });
       changed = true;
     } else {
-      if (seed.id === "00000000-0000-0000-0000-000000000001" && existing.role !== "super_admin") {
+      if (
+        seed.id === "00000000-0000-0000-0000-000000000001" &&
+        existing.email.toLowerCase() !== seed.email
+      ) {
+        existing.email = seed.email;
         existing.role = "super_admin";
+        existing.passwordHash = hashPassword(seed.password);
+        changed = true;
+      }
+      if (
+        seed.id === "00000000-0000-0000-0000-000000000002" &&
+        existing.role !== "admin"
+      ) {
+        existing.role = "admin";
         changed = true;
       }
       if (!existing.approvalStatus) {
