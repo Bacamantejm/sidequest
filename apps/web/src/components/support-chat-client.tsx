@@ -44,7 +44,11 @@ export function SupportChatClient({
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
   const [tab, setTab] = React.useState<"all" | "unread" | "archived">("all");
-  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
+  const [openMenu, setOpenMenu] = React.useState<{
+    thread: SupportThread;
+    top: number;
+    right: number;
+  } | null>(null);
   const [draft, setDraft] = React.useState("");
   const [newTargetUserId, setNewTargetUserId] = React.useState<string>(directory[0]?.id ?? "");
   const [startingNew, setStartingNew] = React.useState(false);
@@ -53,8 +57,8 @@ export function SupportChatClient({
   const selectedThread = threads.find((t) => t.id === selectedId) ?? null;
 
   React.useEffect(() => {
-    if (!openMenuId) return;
-    const close = () => setOpenMenuId(null);
+    if (!openMenu) return;
+    const close = () => setOpenMenu(null);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
@@ -64,13 +68,13 @@ export function SupportChatClient({
       window.removeEventListener("click", close);
       window.removeEventListener("keydown", onKey);
     };
-  }, [openMenuId]);
+  }, [openMenu]);
 
   const runThreadAction = async (
     action: "mark_read" | "mark_unread" | "toggle_mute" | "toggle_archive" | "delete_thread",
     threadId: string,
   ) => {
-    setOpenMenuId(null);
+    setOpenMenu(null);
     const res = await fetch("/api/support-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -269,7 +273,7 @@ export function SupportChatClient({
               const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
               const lastMsg = t.messages[t.messages.length - 1];
               const isSelected = !startingNew && selectedId === t.id;
-              const menuOpen = openMenuId === t.id;
+              const menuOpen = openMenu?.thread.id === t.id;
               return (
                 <div
                   key={t.id}
@@ -316,82 +320,101 @@ export function SupportChatClient({
                     </div>
                   </button>
 
-                  <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenMenuId(menuOpen ? null : t.id)}
-                      aria-label={`Chat options for ${t.userName}`}
-                      aria-expanded={menuOpen}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    {menuOpen ? (
-                      <div
-                        role="menu"
-                        className="sq-drawer-in absolute right-0 top-9 z-40 w-52 rounded-xl border bg-card p-1.5 shadow-xl"
-                      >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() =>
-                            void runThreadAction(unread ? "mark_read" : "mark_unread", t.id)
-                          }
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                        >
-                          <MailOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          <span>{unread ? "Mark as read" : "Mark as unread"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => void runThreadAction("toggle_mute", t.id)}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                        >
-                          {t.muted ? (
-                            <Bell className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          ) : (
-                            <BellOff className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          )}
-                          <span>{t.muted ? "Unmute notifications" : "Mute notifications"}</span>
-                        </button>
-                        <Link
-                          href={actorIsAdmin ? "/admin" : "/profile"}
-                          role="menuitem"
-                          onClick={() => setOpenMenuId(null)}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                        >
-                          <UserCircle2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          <span>View profile</span>
-                        </Link>
-                        <div className="my-1 border-t" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => void runThreadAction("toggle_archive", t.id)}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                        >
-                          <Archive className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                          <span>{t.archived ? "Unarchive chat" : "Archive chat"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => void runThreadAction("delete_thread", t.id)}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Delete chat</span>
-                        </button>
-                      </div>
-                    ) : null}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (menuOpen) {
+                        setOpenMenu(null);
+                        return;
+                      }
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const menuHeight = 220;
+                      const top = Math.min(rect.bottom + 6, window.innerHeight - menuHeight);
+                      const right = Math.max(12, window.innerWidth - rect.right);
+                      setOpenMenu({ thread: t, top: Math.max(12, top), right });
+                    }}
+                    aria-label={`Chat options for ${t.userName}`}
+                    aria-expanded={menuOpen}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
               );
             })
           )}
         </div>
+
+        {openMenu ? (
+          <div
+            role="menu"
+            style={{ top: openMenu.top, right: openMenu.right }}
+            onClick={(e) => e.stopPropagation()}
+            className="sq-drawer-in fixed z-[70] w-52 rounded-xl border bg-card p-1.5 shadow-2xl"
+          >
+            {(() => {
+              const t = openMenu.thread;
+              const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
+              return (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() =>
+                      void runThreadAction(unread ? "mark_read" : "mark_unread", t.id)
+                    }
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
+                  >
+                    <MailOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <span>{unread ? "Mark as read" : "Mark as unread"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void runThreadAction("toggle_mute", t.id)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
+                  >
+                    {t.muted ? (
+                      <Bell className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    ) : (
+                      <BellOff className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    )}
+                    <span>{t.muted ? "Unmute notifications" : "Mute notifications"}</span>
+                  </button>
+                  <Link
+                    href={actorIsAdmin ? "/admin" : "/profile"}
+                    role="menuitem"
+                    onClick={() => setOpenMenu(null)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
+                  >
+                    <UserCircle2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <span>View profile</span>
+                  </Link>
+                  <div className="my-1 border-t" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void runThreadAction("toggle_archive", t.id)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
+                  >
+                    <Archive className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <span>{t.archived ? "Unarchive chat" : "Archive chat"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void runThreadAction("delete_thread", t.id)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Delete chat</span>
+                  </button>
+                </>
+              );
+            })()}
+          </div>
+        ) : null}
       </Card>
 
       {/* Right Conversation Pane */}
