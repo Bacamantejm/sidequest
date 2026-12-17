@@ -86,6 +86,7 @@ export function SiteHeader({
   const [supportThreads, setSupportThreads] = useState<SupportThread[]>([]);
   const [scrolled, setScrolled] = useState(false);
   const clusterRef = useRef<HTMLDivElement>(null);
+  const messagesPopoverRef = useRef<HTMLDivElement>(null);
 
   const handleSignOut = async () => {
     await fetch("/api/demo-auth", {
@@ -384,7 +385,10 @@ export function SiteHeader({
 
                 {/* Messages Popover (Messenger-style with Search + Expand) */}
                 {openPanel === "messages" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3.5 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[400px]">
+                  <div
+                    ref={messagesPopoverRef}
+                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3.5 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[400px]"
+                  >
                     <div className="flex items-center justify-between gap-2 pb-2.5">
                       <h3 className="text-lg font-bold tracking-tight">Chats</h3>
                       <div className="flex items-center gap-1">
@@ -538,13 +542,13 @@ export function SiteHeader({
                                         return;
                                       }
                                       const rect = e.currentTarget.getBoundingClientRect();
-                                      const menuHeight = 250;
-                                      const top = Math.min(
-                                        rect.bottom + 6,
-                                        window.innerHeight - menuHeight,
-                                      );
-                                      const right = Math.max(12, window.innerWidth - rect.right);
-                                      setOpenChatMenu({ thread: st, top: Math.max(12, top), right });
+                                      const popRect =
+                                        messagesPopoverRef.current?.getBoundingClientRect();
+                                      if (popRect) {
+                                        const top = rect.bottom - popRect.top + 8;
+                                        const right = Math.max(8, popRect.right - rect.right);
+                                        setOpenChatMenu({ thread: st, top, right });
+                                      }
                                     }}
                                     aria-label={`Chat options for ${st.userName}`}
                                     aria-expanded={chatMenuOpen}
@@ -603,13 +607,17 @@ export function SiteHeader({
                       </Link>
                     </div>
 
-                    {/* Floating 3-dot menu rendered outside overflow-y-auto so it never clips */}
+                    {/* Floating 3-dot menu anchored directly under the ... button */}
                     {openChatMenu ? (
                       <div
                         role="menu"
                         style={{ top: openChatMenu.top, right: openChatMenu.right }}
-                        className="sq-drawer-in fixed z-[70] w-56 rounded-xl border bg-card p-1.5 shadow-2xl"
+                        className="sq-drawer-in absolute z-[70] w-60 rounded-2xl border bg-card p-1.5 shadow-2xl"
                       >
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-1.5 right-3 h-3 w-3 rotate-45 border-l border-t bg-card"
+                        />
                         {(() => {
                           const st = openChatMenu.thread;
                           const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;

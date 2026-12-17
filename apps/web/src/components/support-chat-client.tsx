@@ -49,6 +49,7 @@ export function SupportChatClient({
     top: number;
     right: number;
   } | null>(null);
+  const listCardRef = React.useRef<HTMLDivElement>(null);
   const [draft, setDraft] = React.useState("");
   const [newTargetUserId, setNewTargetUserId] = React.useState<string>(directory[0]?.id ?? "");
   const [startingNew, setStartingNew] = React.useState(false);
@@ -204,7 +205,8 @@ export function SupportChatClient({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
       {/* Left Thread List (Messenger-style with Search + All/Unread) */}
-      <Card className="flex flex-col overflow-hidden">
+      <div ref={listCardRef} className="relative">
+      <Card className="flex flex-col">
         <div className="flex flex-col gap-2.5 border-b p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -329,10 +331,12 @@ export function SupportChatClient({
                         return;
                       }
                       const rect = e.currentTarget.getBoundingClientRect();
-                      const menuHeight = 220;
-                      const top = Math.min(rect.bottom + 6, window.innerHeight - menuHeight);
-                      const right = Math.max(12, window.innerWidth - rect.right);
-                      setOpenMenu({ thread: t, top: Math.max(12, top), right });
+                      const cardRect = listCardRef.current?.getBoundingClientRect();
+                      if (cardRect) {
+                        const top = rect.bottom - cardRect.top + 8;
+                        const right = Math.max(8, cardRect.right - rect.right);
+                        setOpenMenu({ thread: t, top, right });
+                      }
                     }}
                     aria-label={`Chat options for ${t.userName}`}
                     aria-expanded={menuOpen}
@@ -351,8 +355,12 @@ export function SupportChatClient({
             role="menu"
             style={{ top: openMenu.top, right: openMenu.right }}
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in fixed z-[70] w-52 rounded-xl border bg-card p-1.5 shadow-2xl"
+            className="sq-drawer-in absolute z-[70] w-56 rounded-2xl border bg-card p-1.5 shadow-2xl"
           >
+            <span
+              aria-hidden="true"
+              className="absolute -top-1.5 right-3 h-3 w-3 rotate-45 border-l border-t bg-card"
+            />
             {(() => {
               const t = openMenu.thread;
               const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
@@ -416,6 +424,7 @@ export function SupportChatClient({
           </div>
         ) : null}
       </Card>
+      </div>
 
       {/* Right Conversation Pane */}
       <Card className="flex min-h-[460px] flex-col overflow-hidden">
