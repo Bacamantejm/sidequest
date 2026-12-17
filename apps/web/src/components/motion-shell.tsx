@@ -43,60 +43,6 @@ export function ScrollEffects() {
     };
   }, [pathname]);
 
-  React.useEffect(() => {
-    const reveal = (el: Element) => {
-      el.setAttribute("data-revealed", "true");
-    };
-
-    if (typeof IntersectionObserver === "undefined") {
-      document.querySelectorAll<HTMLElement>(".sq-reveal").forEach(reveal);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            reveal(entry.target);
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.06, rootMargin: "0px 0px -24px 0px" },
-    );
-
-    const observeAll = () => {
-      const targets = document.querySelectorAll<HTMLElement>('.sq-reveal:not([data-revealed="true"])');
-      targets.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.96) {
-          reveal(el);
-        } else {
-          observer.observe(el);
-        }
-      });
-    };
-
-    const rafId = window.requestAnimationFrame(observeAll);
-
-    const main = document.getElementById("main-content");
-    const mutationObserver = main
-      ? new MutationObserver(() => {
-          observeAll();
-        })
-      : null;
-
-    if (main && mutationObserver) {
-      mutationObserver.observe(main, { childList: true, subtree: true });
-    }
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      observer.disconnect();
-      mutationObserver?.disconnect();
-    };
-  }, [pathname]);
-
   return (
     <div
       aria-hidden="true"
