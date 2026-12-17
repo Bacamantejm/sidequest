@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Quest } from "@sidequest/shared";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient, getCurrentSession } from "@/lib/supabase/server";
+import { isAdminRole } from "@/lib/demo-auth";
 import { getAllDemoQuests } from "@/lib/demo-quests-store";
 import { QuestBoard } from "@/components/quest-board";
 import { HeroCountdown } from "@/components/hero-countdown";
@@ -9,7 +10,12 @@ import { Button } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const supabase = await createServerSupabaseClient();
+  const [supabase, session] = await Promise.all([
+    createServerSupabaseClient(),
+    getCurrentSession(),
+  ]);
+  const userRole = session.demoUser?.role ?? session.profile?.role ?? "user";
+  const isAdmin = isAdminRole(userRole);
   let quests: Quest[] = getAllDemoQuests();
 
   if (supabase) {
@@ -52,9 +58,17 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <Link href="/quests/new" tabIndex={-1}>
-                <Button className="rounded-xl px-6 font-semibold">Post Quest</Button>
-              </Link>
+              {isAdmin ? (
+                <Link href="/admin" tabIndex={-1}>
+                  <Button className="rounded-xl px-6 font-semibold">
+                    {userRole === "super_admin" ? "Super Admin Console" : "Admin Console"}
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/quests/new" tabIndex={-1}>
+                  <Button className="rounded-xl px-6 font-semibold">Post Quest</Button>
+                </Link>
+              )}
               <Link href="/leaderboard" tabIndex={-1}>
                 <Button
                   variant="outline"

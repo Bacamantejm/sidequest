@@ -73,28 +73,27 @@ function FloatingChatCard({
 
   if (minimized) {
     return (
-      <div className="pointer-events-auto flex items-center gap-2 rounded-t-xl border border-b-0 bg-card px-3 py-2 shadow-lg transition-all hover:bg-muted/40">
+      <div className="group pointer-events-auto relative mb-3 inline-flex items-center justify-center sm:mb-4">
         <button
           type="button"
           onClick={onToggleMinimize}
-          className="flex min-w-0 items-center gap-2 text-left"
+          title={`Open chat with ${peerTitle}`}
+          aria-label={`Open chat with ${peerTitle}`}
+          className="relative rounded-full shadow-lg ring-2 ring-background transition-transform duration-200 hover:scale-105 active:scale-95"
         >
-          <span className="relative shrink-0">
-            <UserAvatar name={peerTitle} className="h-7 w-7 rounded-full text-[10px]" />
-            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
-          </span>
-          <span className="max-w-[140px] truncate text-xs font-bold text-foreground">
-            {peerTitle}
-          </span>
-          {unread ? <span className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : null}
+          <UserAvatar name={peerTitle} className="h-12 w-12 rounded-full text-sm font-bold" />
+          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-emerald-500" />
+          {unread ? (
+            <span className="absolute -left-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card bg-primary" />
+          ) : null}
         </button>
         <button
           type="button"
           onClick={onClose}
           aria-label={`Close chat with ${peerTitle}`}
-          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="absolute -right-1 -top-1 inline-flex h-5 w-5 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-all hover:bg-destructive hover:text-destructive-foreground sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <X className="h-3 w-3" aria-hidden="true" />
         </button>
       </div>
     );
@@ -253,7 +252,7 @@ export function FloatingMessengerDock({
         <div
           key={thread.id}
           className={cn(
-            "w-full sm:w-auto",
+            win.minimized ? "w-auto" : "w-full sm:w-auto",
             // On mobile, show only the most recently opened chat to keep the screen clean
             idx < visible.length - 1 ? "hidden sm:block" : "block",
           )}
