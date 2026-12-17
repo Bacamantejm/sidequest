@@ -60,6 +60,7 @@ function toPublicUser(acc: StoredDemoAccount): DemoUser {
     role: normalizeRole(acc.role),
     approvalStatus: acc.approvalStatus ?? "approved",
     isSuspended: Boolean(acc.isSuspended),
+    suspendReason: acc.suspendReason ?? null,
     provider: acc.provider,
   };
 }
@@ -356,7 +357,9 @@ export function authenticateDemoAccount(input: {
   }
   if (found.isSuspended) {
     return {
-      error: "Your account has been suspended by an administrator.",
+      error: found.suspendReason
+        ? `Your account has been suspended: ${found.suspendReason}`
+        : "Your account has been suspended by an administrator.",
       status: 403,
     };
   }
@@ -606,6 +609,7 @@ export function toggleSuspendDemoAccount(
   actor: DemoUser,
   targetUserId: string,
   isSuspended: boolean,
+  reason?: string,
 ): { user?: AdminUserRecord; error?: string } {
   const accounts = readAccounts();
   const idx = accounts.findIndex((a) => a.id === targetUserId);
@@ -617,7 +621,12 @@ export function toggleSuspendDemoAccount(
   if (normalizeRole(target.role) === "super_admin" && actor.role !== "super_admin") {
     return { error: "Only Super Admin can modify another Super Admin." };
   }
+  const cleanReason = reason?.trim() || "";
+  if (isSuspended && cleanReason.length < 3) {
+    return { error: "Please provide a reason for suspending this account." };
+  }
   target.isSuspended = isSuspended;
+  target.suspendReason = isSuspended ? cleanReason : null;
   accounts[idx] = target;
   writeAccounts(accounts);
   recordAuditLog({
@@ -628,10 +637,43 @@ export function toggleSuspendDemoAccount(
     targetUserId: target.id,
     targetEmail: target.email,
     details: isSuspended
-      ? `Suspended account @${target.username}.`
+      ? `Suspended @${target.username}. Reason: ${cleanReason}`
       : `Reactivated account @${target.username}.`,
   });
   return { user: toAdminRecord(target) };
+}
+
+export function removeDemoAccount(
+  actor: DemoUser,
+  targetUserId: string,
+  reason: string,
+): { error?: string } {
+  const cleanReason = reason.trim();
+  if (cleanReason.length < 3) {
+    return { error: "Please provide a reason for removing this account." };
+  }
+  const accounts = readAccounts();
+  const idx = accounts.findIndex((a) => a.id === targetUserId);
+  if (idx === -1) return { error: "User not found." };
+  const target = accounts[idx]!;
+  if (target.id === actor.id) {
+    return { error: "You cannot remove your own active account." };
+  }
+  if (normalizeRole(target.role) !== "user" && actor.role !== "super_admin") {
+    return { error: "Only Super Admin can remove an administrator account." };
+  }
+  accounts.splice(idx, 1);
+  writeAccounts(accounts);
+  recordAuditLog({
+    actorId: actor.id,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    action: "USER_REMOVED",
+    targetUserId: target.id,
+    targetEmail: target.email,
+    details: `Removed account ${target.displayName} (@${target.username}). Reason: ${cleanReason}`,
+  });
+  return {};
 }
 
 export function forceResetDemoPassword(

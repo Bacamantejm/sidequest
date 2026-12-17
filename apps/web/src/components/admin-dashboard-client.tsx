@@ -11,6 +11,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Trash2,
   UserCheck,
   Users,
   X,
@@ -70,9 +71,16 @@ export function AdminDashboardClient({
   const [editCampus, setEditCampus] = React.useState("");
   const [editBio, setEditBio] = React.useState("");
 
-  // Force Password Reset Modal state
-  const [resetUser, setResetUser] = React.useState<AdminUserRecord | null>(null);
+  // Force Password Reset inside Edit Modal
   const [newPassword, setNewPassword] = React.useState("");
+
+  // Suspend Account Modal state
+  const [suspendTarget, setSuspendTarget] = React.useState<AdminUserRecord | null>(null);
+  const [suspendReason, setSuspendReason] = React.useState("");
+
+  // Remove Account Modal state
+  const [removeTarget, setRemoveTarget] = React.useState<AdminUserRecord | null>(null);
+  const [removeReason, setRemoveReason] = React.useState("");
 
   // Settings draft state
   const [maintenanceMode, setMaintenanceMode] = React.useState(initialSettings.maintenanceMode);
@@ -207,6 +215,7 @@ export function AdminDashboardClient({
     setEditEmail(u.email);
     setEditCampus(u.campusName ?? "");
     setEditBio(u.bio ?? "");
+    setNewPassword("");
   };
 
   const generateStrongPassword = () => {
@@ -510,22 +519,32 @@ export function AdminDashboardClient({
                         )}
                       </td>
                       <td className="px-4 py-3.5 sm:px-5">
-                        <div className="flex flex-wrap gap-1">
-                          <Badge
-                            variant={
-                              u.approvalStatus === "approved"
-                                ? "accent"
-                                : u.approvalStatus === "pending"
-                                  ? "secondary"
-                                  : "outline"
-                            }
-                          >
-                            {u.approvalStatus}
-                          </Badge>
-                          {u.isSuspended ? (
-                            <Badge variant="outline" className="border-destructive text-destructive">
-                              Suspended
+                        <div className="flex flex-col gap-1">
+                          <div className="flex flex-wrap gap-1">
+                            <Badge
+                              variant={
+                                u.approvalStatus === "approved"
+                                  ? "accent"
+                                  : u.approvalStatus === "pending"
+                                    ? "secondary"
+                                    : "outline"
+                              }
+                            >
+                              {u.approvalStatus}
                             </Badge>
+                            {u.isSuspended ? (
+                              <Badge
+                                variant="outline"
+                                className="border-destructive text-destructive"
+                              >
+                                Suspended
+                              </Badge>
+                            ) : null}
+                          </div>
+                          {u.isSuspended && u.suspendReason ? (
+                            <p className="max-w-[200px] truncate text-[11px] text-destructive/90" title={u.suspendReason}>
+                              Reason: {u.suspendReason}
+                            </p>
                           ) : null}
                         </div>
                       </td>
@@ -535,48 +554,54 @@ export function AdminDashboardClient({
                             size="sm"
                             variant="outline"
                             onClick={() => openEditModal(u)}
-                            className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+                            className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs"
                           >
                             <Pencil className="h-3 w-3" aria-hidden="true" />
                             <span>Edit</span>
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setResetUser(u);
-                              setNewPassword("");
-                            }}
-                            className="h-8 gap-1 rounded-xl px-2.5 text-xs"
-                          >
-                            <KeyRound className="h-3 w-3" aria-hidden="true" />
-                            <span>Reset PW</span>
-                          </Button>
                           {u.id !== actor.id ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy}
-                              onClick={() =>
-                                void runUserAction(
-                                  {
-                                    action: "toggle_suspend",
-                                    userId: u.id,
-                                    isSuspended: !u.isSuspended,
-                                  },
-                                  u.isSuspended
-                                    ? `Unsuspended ${u.displayName}.`
-                                    : `Suspended ${u.displayName}.`,
-                                )
-                              }
-                              className={cn(
-                                "h-8 gap-1 rounded-xl px-2.5 text-xs",
-                                !u.isSuspended && "text-destructive hover:bg-destructive/10",
-                              )}
-                            >
-                              <Ban className="h-3 w-3" aria-hidden="true" />
-                              <span>{u.isSuspended ? "Unsuspend" : "Suspend"}</span>
-                            </Button>
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => {
+                                  if (u.isSuspended) {
+                                    void runUserAction(
+                                      {
+                                        action: "toggle_suspend",
+                                        userId: u.id,
+                                        isSuspended: false,
+                                      },
+                                      `Unsuspended ${u.displayName}.`,
+                                    );
+                                  } else {
+                                    setSuspendTarget(u);
+                                    setSuspendReason("");
+                                  }
+                                }}
+                                className={cn(
+                                  "h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs",
+                                  !u.isSuspended && "text-amber-700 hover:bg-amber-500/10",
+                                )}
+                              >
+                                <Ban className="h-3 w-3" aria-hidden="true" />
+                                <span>{u.isSuspended ? "Unsuspend" : "Suspend"}</span>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => {
+                                  setRemoveTarget(u);
+                                  setRemoveReason("");
+                                }}
+                                className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs text-destructive hover:bg-destructive/10"
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                <span>Remove</span>
+                              </Button>
+                            </>
                           ) : null}
                         </div>
                       </td>
@@ -738,7 +763,7 @@ export function AdminDashboardClient({
         </Card>
       ) : null}
 
-      {/* Edit User Details Modal */}
+      {/* Edit User Details & Password Modal */}
       {editingUser ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
@@ -748,10 +773,10 @@ export function AdminDashboardClient({
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-lg font-bold">Edit User Details</h3>
+              <h3 className="text-lg font-bold">Edit User &amp; Security</h3>
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
@@ -774,7 +799,20 @@ export function AdminDashboardClient({
                   },
                   `Updated details for ${editName}.`,
                 );
-                if (ok) setEditingUser(null);
+                if (!ok) return;
+
+                if (newPassword.trim().length > 0) {
+                  const pwOk = await runUserAction(
+                    {
+                      action: "force_reset_password",
+                      userId: editingUser.id,
+                      newPassword: newPassword.trim(),
+                    },
+                    `Updated details & force-reset password (scrypt) for @${editingUser.username}.`,
+                  );
+                  if (!pwOk) return;
+                }
+                setEditingUser(null);
               }}
               className="mt-4 flex flex-col gap-3"
             >
@@ -799,6 +837,38 @@ export function AdminDashboardClient({
                 <label className="text-xs font-semibold">Bio</label>
                 <Textarea value={editBio} onChange={(e) => setEditBio(e.target.value)} rows={2} />
               </div>
+
+              <div className="mt-1 flex flex-col gap-1.5 rounded-xl border bg-muted/30 p-3">
+                <div className="flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <label htmlFor="edit-force-pw" className="text-xs font-bold">
+                    Force Reset Password (optional)
+                  </label>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Leave blank to keep current password, or enter/generate a new 8+ char password
+                  (stored with salted scrypt hash).
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    id="edit-force-pw"
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={newPassword.length > 0 ? 8 : undefined}
+                    placeholder="New password (optional)"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={generateStrongPassword}
+                    className="shrink-0 rounded-xl text-xs"
+                  >
+                    Generate
+                  </Button>
+                </div>
+              </div>
+
               <div className="mt-2 flex justify-end gap-2">
                 <Button
                   type="button"
@@ -817,11 +887,11 @@ export function AdminDashboardClient({
         </div>
       ) : null}
 
-      {/* Force Reset Password Modal */}
-      {resetUser ? (
+      {/* Suspend Account Reason Modal */}
+      {suspendTarget ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setResetUser(null)}
+          onClick={() => setSuspendTarget(null)}
         >
           <div
             role="dialog"
@@ -831,12 +901,12 @@ export function AdminDashboardClient({
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-                <h3 className="text-lg font-bold">Force Reset Password</h3>
+                <Ban className="h-5 w-5 text-amber-600" aria-hidden="true" />
+                <h3 className="text-lg font-bold">Suspend Account</h3>
               </div>
               <button
                 type="button"
-                onClick={() => setResetUser(null)}
+                onClick={() => setSuspendTarget(null)}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -847,58 +917,171 @@ export function AdminDashboardClient({
                 e.preventDefault();
                 const ok = await runUserAction(
                   {
-                    action: "force_reset_password",
-                    userId: resetUser.id,
-                    newPassword,
+                    action: "toggle_suspend",
+                    userId: suspendTarget.id,
+                    isSuspended: true,
+                    reason: suspendReason,
                   },
-                  `Password force-reset (salted scrypt hash) for @${resetUser.username}.`,
+                  `Suspended @${suspendTarget.username}: ${suspendReason}`,
                 );
-                if (ok) setResetUser(null);
+                if (ok) setSuspendTarget(null);
               }}
               className="mt-4 flex flex-col gap-3"
             >
               <p className="text-xs text-muted-foreground">
-                Set a new password immediately for{" "}
+                Provide a clear reason for suspending{" "}
                 <span className="font-bold text-foreground">
-                  {resetUser.displayName} (@{resetUser.username})
+                  {suspendTarget.displayName} (@{suspendTarget.username})
                 </span>
-                . Stored securely using salted scrypt hashing.
+                . This is logged in the Audit Log and shown if they attempt to sign in.
               </p>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="force-reset-pw" className="text-xs font-semibold">
-                  New Password (min 8 chars)
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    id="force-reset-pw"
-                    type="text"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    minLength={8}
-                    required
-                    placeholder="Enter or generate strong password"
-                  />
-                  <Button
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Fraud / scam attempt",
+                  "Repeated no-shows",
+                  "Harassment / abuse",
+                  "Fake campus details",
+                ].map((preset) => (
+                  <button
+                    key={preset}
                     type="button"
-                    variant="outline"
-                    onClick={generateStrongPassword}
-                    className="shrink-0 rounded-xl text-xs"
+                    onClick={() => setSuspendReason(preset)}
+                    className="rounded-full border bg-muted/50 px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
                   >
-                    Generate
-                  </Button>
-                </div>
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="suspend-reason" className="text-xs font-semibold">
+                  Suspension Reason *
+                </label>
+                <Textarea
+                  id="suspend-reason"
+                  value={suspendReason}
+                  onChange={(e) => setSuspendReason(e.target.value)}
+                  minLength={3}
+                  required
+                  rows={3}
+                  placeholder="Explain why this account is being suspended..."
+                />
               </div>
               <div className="mt-2 flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setResetUser(null)}
+                  onClick={() => setSuspendTarget(null)}
                   className="rounded-xl"
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={busy} className="rounded-xl">
-                  Apply Password Reset
+                <Button
+                  type="submit"
+                  disabled={busy || suspendReason.trim().length < 3}
+                  className="rounded-xl bg-amber-600 text-white hover:bg-amber-700"
+                >
+                  Confirm Suspend
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Remove Account Reason Modal */}
+      {removeTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setRemoveTarget(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Trash2 className="h-5 w-5 text-destructive" aria-hidden="true" />
+                <h3 className="text-lg font-bold text-destructive">Remove Account</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRemoveTarget(null)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await runUserAction(
+                  {
+                    action: "remove_user",
+                    userId: removeTarget.id,
+                    reason: removeReason,
+                  },
+                  `Removed account @${removeTarget.username}: ${removeReason}`,
+                );
+                if (ok) setRemoveTarget(null);
+              }}
+              className="mt-4 flex flex-col gap-3"
+            >
+              <p className="text-xs text-muted-foreground">
+                Permanently remove{" "}
+                <span className="font-bold text-foreground">
+                  {removeTarget.displayName} (@{removeTarget.username})
+                </span>{" "}
+                from the platform. Enter the reason for removal (recorded in the Audit Log).
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Confirmed scammer / fraud",
+                  "Duplicate / spam account",
+                  "User requested deletion",
+                  "Severe policy violation",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRemoveReason(preset)}
+                    className="rounded-full border bg-muted/50 px-2.5 py-1 text-[11px] font-medium hover:bg-muted"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="remove-reason" className="text-xs font-semibold">
+                  Removal Reason *
+                </label>
+                <Textarea
+                  id="remove-reason"
+                  value={removeReason}
+                  onChange={(e) => setRemoveReason(e.target.value)}
+                  minLength={3}
+                  required
+                  rows={3}
+                  placeholder="Explain why this account is being permanently removed..."
+                />
+              </div>
+              <div className="mt-2 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRemoveTarget(null)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  disabled={busy || removeReason.trim().length < 3}
+                  className="rounded-xl"
+                >
+                  Permanently Remove
                 </Button>
               </div>
             </form>

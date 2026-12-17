@@ -225,7 +225,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                     }}
                     className="group cursor-pointer transition-colors hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:outline-none"
                   >
-                    <td className="px-4 py-4 font-mono font-bold tabular-nums text-primary sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-4 font-mono font-bold tabular-nums text-primary sm:px-5">
                       #{idx + 1}
                     </td>
                     <td className="px-4 py-4 sm:px-5">
@@ -236,7 +236,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                           className="h-8 w-8 shrink-0 text-xs"
                         />
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold group-hover:text-primary">
+                          <span className="whitespace-nowrap font-semibold group-hover:text-primary">
                             {entry.display_name}
                           </span>
                           <span className="text-xs text-muted-foreground">@{entry.username}</span>
@@ -244,18 +244,18 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-4 sm:px-5">
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
+                    <td className="whitespace-nowrap px-4 py-4 sm:px-5">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-bold text-primary">
                         Lv. {entry.level}
                       </span>
                     </td>
-                    <td className="px-4 py-4 font-mono tabular-nums sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-4 font-mono tabular-nums sm:px-5">
                       {entry.weekly_quests_completed}
                     </td>
-                    <td className="px-4 py-4 font-mono tabular-nums sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-4 font-mono tabular-nums sm:px-5">
                       {entry.stickers_count}
                     </td>
-                    <td className="px-4 py-4 text-right font-mono font-bold tabular-nums text-primary sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-4 text-right font-mono font-bold tabular-nums text-primary sm:px-5">
                       <span className="inline-flex items-center justify-end gap-1">
                         {entry.weekly_xp} XP
                         <ChevronRight

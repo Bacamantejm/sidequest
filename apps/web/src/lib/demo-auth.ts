@@ -19,6 +19,7 @@ export interface DemoUser {
   role: UserRole;
   approvalStatus: ApprovalStatus;
   isSuspended: boolean;
+  suspendReason?: string | null;
   provider: string;
 }
 

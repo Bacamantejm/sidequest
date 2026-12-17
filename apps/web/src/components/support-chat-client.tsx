@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, MessageCircle, Plus, Send, ShieldCheck } from "lucide-react";
+import { CheckCircle2, MessageCircle, Plus, Search, Send, ShieldCheck } from "lucide-react";
 import { isAdminRole, type DemoUser } from "@/lib/demo-auth";
 import type { AdminUserRecord } from "@/lib/demo-store";
 import type { SupportThread } from "@/lib/support-chat-store";
@@ -26,9 +26,9 @@ export function SupportChatClient({
 }: SupportChatClientProps) {
   const actorIsAdmin = isAdminRole(actor.role);
   const [threads, setThreads] = React.useState<SupportThread[]>(initialThreads);
-  const [selectedId, setSelectedId] = React.useState<string | null>(
-    initialThreads[0]?.id ?? null,
-  );
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [search, setSearch] = React.useState("");
+  const [tab, setTab] = React.useState<"all" | "unread">("all");
   const [draft, setDraft] = React.useState("");
   const [newTargetUserId, setNewTargetUserId] = React.useState<string>(directory[0]?.id ?? "");
   const [startingNew, setStartingNew] = React.useState(false);
@@ -36,14 +36,31 @@ export function SupportChatClient({
 
   const selectedThread = threads.find((t) => t.id === selectedId) ?? null;
 
-  // Read optional ?thread= query param on mount
+  const filteredThreads = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return threads.filter((t) => {
+      const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
+      if (tab === "unread" && !unread) return false;
+      if (q) {
+        const last = t.messages[t.messages.length - 1]?.content ?? "";
+        const hay = `${t.userName} ${t.userUsername} ${t.userEmail} ${t.subject} ${last}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [threads, search, tab, actorIsAdmin]);
+
+  // Read optional ?thread= or ?new=1 query param on mount
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tid = params.get("thread");
-    if (tid && threads.some((t) => t.id === tid)) {
+    const isNew = params.get("new") === "1";
+    if (isNew && actorIsAdmin) {
+      setStartingNew(true);
+    } else if (tid && threads.some((t) => t.id === tid)) {
       setSelectedId(tid);
     }
-  }, [threads]);
+  }, [threads, actorIsAdmin]);
 
   // Poll every 5 seconds for real-time two-way updates
   React.useEffect(() => {
@@ -131,37 +148,71 @@ export function SupportChatClient({
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-      {/* Left Thread List */}
+      {/* Left Thread List (Messenger-style with Search + All/Unread) */}
       <Card className="flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b p-4">
-          <div>
-            <h2 className="text-sm font-bold">
-              {actorIsAdmin ? "All User Support Threads" : "Admin Support Chat"}
-            </h2>
-            <p className="text-[11px] text-muted-foreground">
-              {threads.length} {threads.length === 1 ? "conversation" : "conversations"}
-            </p>
+        <div className="flex flex-col gap-2.5 border-b p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold">Chats</h2>
+              <p className="text-[11px] text-muted-foreground">
+                {threads.length} {threads.length === 1 ? "conversation" : "conversations"}
+              </p>
+            </div>
+            {actorIsAdmin && directory.length > 0 ? (
+              <Button
+                size="sm"
+                variant={startingNew ? "default" : "outline"}
+                onClick={() => setStartingNew((v) => !v)}
+                className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New</span>
+              </Button>
+            ) : null}
           </div>
-          {actorIsAdmin && directory.length > 0 ? (
-            <Button
-              size="sm"
-              variant={startingNew ? "default" : "outline"}
-              onClick={() => setStartingNew((v) => !v)}
-              className="h-8 gap-1 rounded-xl px-2.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>New</span>
-            </Button>
-          ) : null}
+
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search user name, @username, message..."
+              className="h-9 rounded-full bg-muted/40 pl-8 pr-3 text-xs"
+            />
+          </div>
+
+          <div className="flex gap-1.5">
+            {(["all", "unread"] as const).map((tKey) => (
+              <button
+                key={tKey}
+                type="button"
+                onClick={() => setTab(tKey)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors",
+                  tab === tKey
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {tKey}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex max-h-[480px] flex-col divide-y overflow-y-auto">
-          {threads.length === 0 ? (
+        <div className="flex max-h-[460px] flex-col divide-y overflow-y-auto">
+          {filteredThreads.length === 0 ? (
             <p className="p-6 text-center text-xs text-muted-foreground">
-              No messages yet. Send a message to start a support conversation!
+              {search.trim()
+                ? "No matching conversations found."
+                : "No messages yet. Select or start a conversation!"}
             </p>
           ) : (
-            threads.map((t) => {
+            filteredThreads.map((t) => {
               const unread = actorIsAdmin ? t.unreadByAdmin : t.unreadByUser;
               const lastMsg = t.messages[t.messages.length - 1];
               const isSelected = !startingNew && selectedId === t.id;
@@ -330,27 +381,33 @@ export function SupportChatClient({
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <MessageCircle className="h-6 w-6" aria-hidden="true" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <MessageCircle className="h-7 w-7" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold">Need help from Admin?</h3>
+              <h3 className="text-base font-bold">
+                {actorIsAdmin && threads.length > 0 ? "No chat selected" : "Need help from Admin?"}
+              </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Start a direct support conversation with Super Admin &amp; Admins below.
+                {actorIsAdmin && threads.length > 0
+                  ? "Select a conversation on the left or click + New to message any user."
+                  : "Start a direct support conversation with Super Admin & Admins below."}
               </p>
             </div>
-            <form onSubmit={handleSend} className="mt-2 flex w-full max-w-md items-center gap-2">
-              <Input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Write your message to Admin Support..."
-                className="flex-1 rounded-xl"
-                required
-              />
-              <Button type="submit" disabled={sending} className="rounded-xl">
-                Send
-              </Button>
-            </form>
+            {!actorIsAdmin || threads.length === 0 ? (
+              <form onSubmit={handleSend} className="mt-2 flex w-full max-w-md items-center gap-2">
+                <Input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Write your message to Admin Support..."
+                  className="flex-1 rounded-xl"
+                  required
+                />
+                <Button type="submit" disabled={sending} className="rounded-xl">
+                  Send
+                </Button>
+              </form>
+            ) : null}
           </div>
         )}
       </Card>

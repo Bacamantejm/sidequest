@@ -9,6 +9,7 @@ import {
   forceResetDemoPassword,
   listAllDemoAccounts,
   rejectDemoAccount,
+  removeDemoAccount,
   toggleSuspendDemoAccount,
 } from "@/lib/demo-store";
 
@@ -72,7 +73,15 @@ export async function POST(request: Request) {
 
   if (action === "toggle_suspend") {
     const isSuspended = Boolean(body.isSuspended);
-    const res = toggleSuspendDemoAccount(actor, targetUserId, isSuspended);
+    const reason = typeof body.reason === "string" ? body.reason : "";
+    const res = toggleSuspendDemoAccount(actor, targetUserId, isSuspended, reason);
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
+  }
+
+  if (action === "remove_user") {
+    const reason = typeof body.reason === "string" ? body.reason : "";
+    const res = removeDemoAccount(actor, targetUserId, reason);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }

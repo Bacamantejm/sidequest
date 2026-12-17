@@ -10,12 +10,15 @@ import {
   ChevronDown,
   LayoutGrid,
   LogOut,
+  Maximize2,
   Menu,
   MessageCircle,
   PlusCircle,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  SquarePen,
   Trophy,
   UserCircle2,
   Wallet,
@@ -66,6 +69,8 @@ export function SiteHeader({
     "none",
   );
   const [notifTab, setNotifTab] = useState<"all" | "unread">("all");
+  const [msgTab, setMsgTab] = useState<"all" | "unread">("all");
+  const [msgSearch, setMsgSearch] = useState("");
   const [notifications, setNotifications] = useState<DemoNotification[]>([]);
   const [threads, setThreads] = useState<DemoChatThread[]>([]);
   const [supportThreads, setSupportThreads] = useState<SupportThread[]>([]);
@@ -180,12 +185,7 @@ export function SiteHeader({
     { href: "/", label: "Quest Board", icon: LayoutGrid },
     ...(!isSuperAdmin ? [{ href: "/rewards", label: "Treat Shop", icon: Sparkles }] : []),
     { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
-    ...(isAdmin
-      ? [
-          { href: "/support", label: "Support Inbox", icon: MessageCircle },
-          { href: "/admin", label: "Admin Console", icon: ShieldCheck },
-        ]
-      : []),
+    ...(isAdmin ? [{ href: "/admin", label: "Admin Console", icon: ShieldCheck }] : []),
   ];
 
   const hideChrome = pathname.startsWith("/auth");
@@ -357,111 +357,178 @@ export function SiteHeader({
                   </span>
                 </button>
 
-                {/* Messages Popover */}
+                {/* Messages Popover (Messenger-style with Search + Expand) */}
                 {openPanel === "messages" ? (
                   <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
-                    <div className="flex items-center justify-between border-b pb-2.5">
-                      <div>
-                        <h3 className="text-sm font-bold">
-                          {isAdmin ? "Admin Support & User Chats" : "Messages & Support"}
-                        </h3>
-                        <p className="text-[11px] text-muted-foreground">
-                          {isAdmin
-                            ? "See all user messages (even unread) & reply directly"
-                            : "Admin support & active quest Safe Talk Box"}
-                        </p>
+                    <div className="flex items-center justify-between gap-2 pb-2.5">
+                      <h3 className="text-lg font-bold tracking-tight">Chats</h3>
+                      <div className="flex items-center gap-1">
+                        <Link
+                          href="/support"
+                          onClick={() => setOpenPanel("none")}
+                          title="Expand full Support Inbox"
+                          aria-label="Expand full Support Inbox"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        {isAdmin ? (
+                          <Link
+                            href="/support?new=1"
+                            onClick={() => setOpenPanel("none")}
+                            title="New message to user"
+                            aria-label="New message to user"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <SquarePen className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        ) : null}
                       </div>
+                    </div>
+
+                    <div className="relative mb-2.5">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={msgSearch}
+                        onChange={(e) => setMsgSearch(e.target.value)}
+                        placeholder="Search chats or users..."
+                        aria-label="Search chats"
+                        className="h-9 w-full rounded-full border border-input bg-muted/50 pl-8 pr-3 text-xs outline-none transition-colors focus:border-primary/50 focus:bg-background"
+                      />
+                    </div>
+
+                    <div className="mb-2 flex gap-1.5">
+                      {(["all", "unread"] as const).map((tab) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => setMsgTab(tab)}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors",
+                            msgTab === tab
+                              ? "bg-primary/15 text-primary"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          )}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+                      {(() => {
+                        const q = msgSearch.trim().toLowerCase();
+                        const filteredSupport = supportThreads.filter((st) => {
+                          const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;
+                          if (msgTab === "unread" && !unread) return false;
+                          if (q) {
+                            const last = st.messages[st.messages.length - 1]?.content ?? "";
+                            const hay = `${st.userName} ${st.userUsername} ${st.subject} ${last}`.toLowerCase();
+                            if (!hay.includes(q)) return false;
+                          }
+                          return true;
+                        });
+                        const filteredQuestThreads = !isAdmin
+                          ? threads.filter((t) => {
+                              if (msgTab === "unread" && !t.unread) return false;
+                              if (q) {
+                                const hay = `${t.peerName} ${t.questTitle} ${t.lastMessage}`.toLowerCase();
+                                if (!hay.includes(q)) return false;
+                              }
+                              return true;
+                            })
+                          : [];
+
+                        if (filteredSupport.length === 0 && filteredQuestThreads.length === 0) {
+                          return (
+                            <p className="py-6 text-center text-xs text-muted-foreground">
+                              {q ? "No matching chats found." : "No messages in this view."}
+                            </p>
+                          );
+                        }
+
+                        return (
+                          <>
+                            {filteredSupport.map((st) => {
+                              const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;
+                              const last = st.messages[st.messages.length - 1];
+                              return (
+                                <Link
+                                  key={st.id}
+                                  href={`/support?thread=${st.id}`}
+                                  onClick={() => setOpenPanel("none")}
+                                  className={cn(
+                                    "flex items-center gap-2.5 rounded-xl p-2 transition-colors hover:bg-muted/70",
+                                    unread && "bg-primary/5",
+                                  )}
+                                >
+                                  <UserAvatar
+                                    name={isAdmin ? st.userName : "Admin Support"}
+                                    className="h-10 w-10 shrink-0 rounded-full text-xs"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="truncate text-xs font-bold text-foreground">
+                                        {isAdmin ? st.userName : "SideQuest Admin Support"}
+                                      </span>
+                                      {unread ? (
+                                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
+                                      ) : null}
+                                    </div>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                      {last ? last.content : "Start chatting..."}
+                                    </p>
+                                  </div>
+                                </Link>
+                              );
+                            })}
+
+                            {filteredQuestThreads.map((thread) => (
+                              <Link
+                                key={thread.id}
+                                href={`/quests/${thread.questId}`}
+                                onClick={() => setOpenPanel("none")}
+                                className={cn(
+                                  "flex items-center gap-2.5 rounded-xl p-2 transition-colors hover:bg-muted/70",
+                                  thread.unread && "bg-primary/5",
+                                )}
+                              >
+                                <UserAvatar
+                                  name={thread.peerName}
+                                  className="h-10 w-10 shrink-0 rounded-full text-xs"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="truncate text-xs font-bold text-foreground">
+                                      {thread.peerName}
+                                    </span>
+                                    {thread.unread ? (
+                                      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
+                                    ) : null}
+                                  </div>
+                                  <p className="truncate text-xs text-muted-foreground">
+                                    {thread.lastMessage}
+                                  </p>
+                                </div>
+                              </Link>
+                            ))}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    <div className="mt-2 border-t pt-2.5 text-center">
                       <Link
                         href="/support"
                         onClick={() => setOpenPanel("none")}
                         className="text-xs font-semibold text-primary hover:underline"
                       >
-                        Open Inbox →
+                        See all in Support Inbox
                       </Link>
-                    </div>
-                    <div className="mt-2 flex max-h-80 flex-col gap-1.5 overflow-y-auto">
-                      {supportThreads.map((st) => {
-                        const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;
-                        const last = st.messages[st.messages.length - 1];
-                        return (
-                          <Link
-                            key={st.id}
-                            href={`/support?thread=${st.id}`}
-                            onClick={() => setOpenPanel("none")}
-                            className={cn(
-                              "flex items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-muted/70",
-                              unread && "bg-primary/5",
-                            )}
-                          >
-                            <UserAvatar
-                              name={isAdmin ? st.userName : "Admin Support"}
-                              className="h-9 w-9 shrink-0 text-xs"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="truncate text-xs font-bold text-foreground">
-                                  {isAdmin ? st.userName : "SideQuest Admin Support"}
-                                </span>
-                                {unread ? (
-                                  <span className="h-2 w-2 shrink-0 rounded-full bg-red-600" />
-                                ) : null}
-                              </div>
-                              <p className="truncate text-[11px] font-medium text-primary">
-                                {isAdmin ? `@${st.userUsername} • ${st.subject}` : st.subject}
-                              </p>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {last ? last.content : "Start chatting..."}
-                              </p>
-                            </div>
-                          </Link>
-                        );
-                      })}
-
-                      {!isAdmin &&
-                        threads.map((thread) => (
-                          <Link
-                            key={thread.id}
-                            href={`/quests/${thread.questId}`}
-                            onClick={() => setOpenPanel("none")}
-                            className={cn(
-                              "flex items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-muted/70",
-                              thread.unread && "bg-primary/5",
-                            )}
-                          >
-                            <UserAvatar name={thread.peerName} className="h-9 w-9 shrink-0 text-xs" />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="truncate text-xs font-bold text-foreground">
-                                  {thread.peerName}
-                                </span>
-                                {thread.unread ? (
-                                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-                                ) : null}
-                              </div>
-                              <p className="truncate text-[11px] font-medium text-primary">
-                                {thread.questTitle}
-                              </p>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {thread.lastMessage}
-                              </p>
-                            </div>
-                          </Link>
-                        ))}
-
-                      {supportThreads.length === 0 && (isAdmin || threads.length === 0) ? (
-                        <div className="py-6 text-center">
-                          <p className="text-xs text-muted-foreground">
-                            No messages yet.
-                          </p>
-                          <Link
-                            href="/support"
-                            onClick={() => setOpenPanel("none")}
-                            className="mt-2 inline-block text-xs font-semibold text-primary hover:underline"
-                          >
-                            Start a conversation in Support Chat →
-                          </Link>
-                        </div>
-                      ) : null}
                     </div>
                   </div>
                 ) : null}
