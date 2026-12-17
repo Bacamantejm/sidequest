@@ -25,6 +25,8 @@ export interface SupportThread {
   status: "open" | "resolved";
   unreadByAdmin: boolean;
   unreadByUser: boolean;
+  archived?: boolean;
+  muted?: boolean;
   updatedAt: string;
   messages: SupportMessage[];
 }
@@ -224,5 +226,53 @@ export function setSupportThreadStatus(
     thread.status = status;
     writeThreads(threads);
   }
+  return getSupportThreadsForActor(actor);
+}
+
+export function markSupportThreadUnread(actor: DemoUser, threadId: string): SupportThread[] {
+  const threads = readThreads();
+  const actorIsAdmin = isAdminRole(actor.role);
+  const thread = threads.find((t) => t.id === threadId);
+  if (thread) {
+    if (actorIsAdmin) {
+      thread.unreadByAdmin = true;
+    } else if (thread.userId === actor.id) {
+      thread.unreadByUser = true;
+    }
+    writeThreads(threads);
+  }
+  return getSupportThreadsForActor(actor);
+}
+
+export function toggleSupportThreadArchive(actor: DemoUser, threadId: string): SupportThread[] {
+  const threads = readThreads();
+  const actorIsAdmin = isAdminRole(actor.role);
+  const thread = threads.find((t) => t.id === threadId);
+  if (thread && (actorIsAdmin || thread.userId === actor.id)) {
+    thread.archived = !thread.archived;
+    writeThreads(threads);
+  }
+  return getSupportThreadsForActor(actor);
+}
+
+export function toggleSupportThreadMute(actor: DemoUser, threadId: string): SupportThread[] {
+  const threads = readThreads();
+  const actorIsAdmin = isAdminRole(actor.role);
+  const thread = threads.find((t) => t.id === threadId);
+  if (thread && (actorIsAdmin || thread.userId === actor.id)) {
+    thread.muted = !thread.muted;
+    writeThreads(threads);
+  }
+  return getSupportThreadsForActor(actor);
+}
+
+export function deleteSupportThread(actor: DemoUser, threadId: string): SupportThread[] {
+  const threads = readThreads();
+  const actorIsAdmin = isAdminRole(actor.role);
+  const filtered = threads.filter((t) => {
+    if (t.id !== threadId) return true;
+    return !(actorIsAdmin || t.userId === actor.id);
+  });
+  writeThreads(filtered);
   return getSupportThreadsForActor(actor);
 }

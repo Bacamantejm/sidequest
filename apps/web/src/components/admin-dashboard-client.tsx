@@ -951,6 +951,16 @@ export function AdminDashboardClient({
                     {preset}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuspendReason("");
+                    document.getElementById("suspend-reason")?.focus();
+                  }}
+                  className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15"
+                >
+                  Others
+                </button>
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="suspend-reason" className="text-xs font-semibold">
@@ -1051,6 +1061,16 @@ export function AdminDashboardClient({
                     {preset}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemoveReason("");
+                    document.getElementById("remove-reason")?.focus();
+                  }}
+                  className="rounded-full border border-destructive/30 bg-destructive/10 px-2.5 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/15"
+                >
+                  Others
+                </button>
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="remove-reason" className="text-xs font-semibold">

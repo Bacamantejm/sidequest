@@ -3,10 +3,14 @@ import { DEMO_USER_COOKIE, isAdminRole, type DemoUser } from "@/lib/demo-auth";
 import { verifyDemoUserCookie } from "@/lib/demo-session";
 import { getDemoAccountById, listAllDemoAccounts } from "@/lib/demo-store";
 import {
+  deleteSupportThread,
   getSupportThreadsForActor,
   markSupportThreadRead,
+  markSupportThreadUnread,
   sendSupportMessage,
   setSupportThreadStatus,
+  toggleSupportThreadArchive,
+  toggleSupportThreadMute,
 } from "@/lib/support-chat-store";
 
 function getDemoUserFromRequest(request: Request): DemoUser | null {
@@ -61,6 +65,22 @@ export async function POST(request: Request) {
 
   if (action === "mark_read" && typeof body.threadId === "string") {
     return NextResponse.json({ threads: markSupportThreadRead(user, body.threadId) });
+  }
+
+  if (action === "mark_unread" && typeof body.threadId === "string") {
+    return NextResponse.json({ threads: markSupportThreadUnread(user, body.threadId) });
+  }
+
+  if (action === "toggle_archive" && typeof body.threadId === "string") {
+    return NextResponse.json({ threads: toggleSupportThreadArchive(user, body.threadId) });
+  }
+
+  if (action === "toggle_mute" && typeof body.threadId === "string") {
+    return NextResponse.json({ threads: toggleSupportThreadMute(user, body.threadId) });
+  }
+
+  if (action === "delete_thread" && typeof body.threadId === "string") {
+    return NextResponse.json({ threads: deleteSupportThread(user, body.threadId) });
   }
 
   if (
