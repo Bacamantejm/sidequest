@@ -200,27 +200,27 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
               placeholder="Search quests..."
               autoCorrect="off"
               spellCheck={false}
-              className="h-10 rounded-xl pl-9 pr-3 text-sm"
+              className="h-9 rounded-lg pl-9 pr-3 text-xs"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Category
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={() => setSelectedCategory("all")}
                 aria-pressed={selectedCategory === "all"}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors",
+                  "col-span-2 inline-flex h-8 items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors",
                   selectedCategory === "all"
                     ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                     : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
                 )}
               >
-                All
+                All Categories
               </button>
               {QUEST_CATEGORIES.map((cat) => {
                 const active = selectedCategory === cat.id;
@@ -231,7 +231,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                     onClick={() => setSelectedCategory(cat.id)}
                     aria-pressed={active}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors",
+                      "inline-flex h-8 items-center justify-center truncate rounded-lg border px-2 text-xs font-semibold transition-colors",
                       active
                         ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                         : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
@@ -244,13 +244,13 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t pt-3">
+          <div className="flex flex-col gap-2 border-t pt-3">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Reward Type
             </span>
             <CustomSelect
               id="reward-filter-desktop"
-              variant="pill"
+              variant="field"
               ariaLabel="Reward type"
               className="w-full sm:w-full"
               value={selectedReward}
@@ -265,7 +265,7 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t pt-3">
+          <div className="flex flex-col gap-2 border-t pt-3">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Quick Toggles
             </span>
@@ -275,42 +275,66 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                 aria-pressed={campusOnly}
                 onClick={() => setCampusOnly((v) => !v)}
                 className={cn(
-                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-xs font-semibold transition-colors",
                   campusOnly
-                    ? "sq-chip-active border-accent-foreground/20 bg-accent text-accent-foreground"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                    ? "border-accent-foreground/20 bg-accent text-accent-foreground"
+                    : "border-border bg-muted/40 text-foreground/80 hover:bg-muted",
                 )}
               >
                 <span>Campus Verified</span>
-                <span className="font-mono text-[10px]">{campusOnly ? "ON" : "OFF"}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors",
+                    campusOnly ? "justify-end bg-emerald-600" : "justify-start bg-border",
+                  )}
+                >
+                  <span className="h-3 w-3 rounded-full bg-white shadow-sm" />
+                </span>
               </button>
               <button
                 type="button"
                 aria-pressed={teamUpOnly}
                 onClick={() => setTeamUpOnly((v) => !v)}
                 className={cn(
-                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-xs font-semibold transition-colors",
                   teamUpOnly
-                    ? "sq-chip-active border-primary/30 bg-primary/10 text-primary"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                    ? "border-primary/30 bg-primary/10 text-primary"
+                    : "border-border bg-muted/40 text-foreground/80 hover:bg-muted",
                 )}
               >
                 <span>Team-Up Quests</span>
-                <span className="font-mono text-[10px]">{teamUpOnly ? "ON" : "OFF"}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors",
+                    teamUpOnly ? "justify-end bg-primary" : "justify-start bg-border",
+                  )}
+                >
+                  <span className="h-3 w-3 rounded-full bg-white shadow-sm" />
+                </span>
               </button>
               <button
                 type="button"
                 aria-pressed={tiny15Only}
                 onClick={() => setTiny15Only((v) => !v)}
                 className={cn(
-                  "flex h-9 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors",
+                  "flex h-9 w-full items-center justify-between rounded-lg border px-3 text-xs font-semibold transition-colors",
                   tiny15Only
-                    ? "sq-chip-active border-amber-600/20 bg-secondary text-secondary-foreground"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted",
+                    ? "border-amber-600/20 bg-secondary text-secondary-foreground"
+                    : "border-border bg-muted/40 text-foreground/80 hover:bg-muted",
                 )}
               >
                 <span>Tiny 15-Min Jobs</span>
-                <span className="font-mono text-[10px]">{tiny15Only ? "ON" : "OFF"}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors",
+                    tiny15Only ? "justify-end bg-amber-500" : "justify-start bg-border",
+                  )}
+                >
+                  <span className="h-3 w-3 rounded-full bg-white shadow-sm" />
+                </span>
               </button>
             </div>
           </div>
