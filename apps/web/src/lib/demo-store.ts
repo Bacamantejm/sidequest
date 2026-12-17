@@ -539,6 +539,9 @@ export function adminUpdateDemoAccount(
   const idx = accounts.findIndex((a) => a.id === targetUserId);
   if (idx === -1) return { error: "User not found." };
   const target = accounts[idx]!;
+  if (normalizeRole(target.role) !== "user" && actor.role !== "super_admin") {
+    return { error: "Only Super Admin can edit administrator accounts." };
+  }
 
   if (patch.email) {
     const cleanEmail = patch.email.trim().toLowerCase();

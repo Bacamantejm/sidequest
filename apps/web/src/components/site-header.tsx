@@ -209,7 +209,7 @@ export function SiteHeader({
 
   const desktopNavItems: NavItem[] = [
     { href: "/", label: "Quest Board", icon: LayoutGrid },
-    ...(!isSuperAdmin ? [{ href: "/rewards", label: "Treat Shop", icon: Sparkles }] : []),
+    ...(!isAdmin ? [{ href: "/rewards", label: "Treat Shop", icon: Sparkles }] : []),
     { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin Console", icon: ShieldCheck }] : []),
   ];
@@ -268,7 +268,7 @@ export function SiteHeader({
               );
             })}
 
-            {!isSuperAdmin && typeof creditsBalance === "number" ? (
+            {!isAdmin && typeof creditsBalance === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet">
                 <Badge
                   variant="secondary"
@@ -279,7 +279,7 @@ export function SiteHeader({
               </Link>
             ) : null}
 
-            {!isSuperAdmin ? (
+            {!isAdmin ? (
               <>
                 <span className="mx-1.5 h-6 w-px bg-border" aria-hidden="true" />
                 <Link href="/quests/new" tabIndex={-1}>
@@ -302,7 +302,7 @@ export function SiteHeader({
 
           {/* Right-side Facebook-style cluster (Messages, Notifications, Avatar+Chevron) + Mobile controls */}
           <div className="flex items-center gap-2">
-            {!isSuperAdmin && typeof creditsBalance === "number" ? (
+            {!isAdmin && typeof creditsBalance === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet" className="md:hidden">
                 <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
                   {creditsBalance} Cr
@@ -955,9 +955,9 @@ export function SiteHeader({
                       >
                         <span className="flex items-center gap-2.5">
                           <Wallet className="h-4 w-4 text-amber-600" aria-hidden="true" />
-                          <span>{isSuperAdmin ? "Platform Transactions" : "Treat Jar Wallet"}</span>
+                          <span>{isAdmin ? "Platform Transactions" : "Treat Jar Wallet"}</span>
                         </span>
-                        {!isSuperAdmin && typeof creditsBalance === "number" ? (
+                        {!isAdmin && typeof creditsBalance === "number" ? (
                           <span className="font-mono text-xs font-bold text-primary">
                             {creditsBalance}
                           </span>
@@ -970,7 +970,7 @@ export function SiteHeader({
                           className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
                         >
                           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                          <span>Super Admin Console</span>
+                          <span>{isSuperAdmin ? "Super Admin Console" : "Admin Console"}</span>
                         </Link>
                       ) : null}
                       {showModeration ? (

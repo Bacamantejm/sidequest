@@ -58,10 +58,13 @@ export default async function AdminPage() {
             </Badge>
             <span className="font-mono text-xs text-muted-foreground">RBAC Active</span>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">Super Admin Control Center</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">
+            {actor.role === "super_admin" ? "Super Admin Control Center" : "Admin Console"}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Approve new registrations, manage user roles &amp; passwords, configure Maintenance Mode,
-            and inspect real-time audit logs.
+            {actor.role === "super_admin"
+              ? "Approve new registrations, manage user roles & passwords, configure Maintenance Mode, and inspect real-time audit logs."
+              : "Approve new registrations, support users, and review audit logs."}
           </p>
         </div>
       </div>

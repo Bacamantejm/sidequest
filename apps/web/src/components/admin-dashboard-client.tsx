@@ -298,7 +298,9 @@ export function AdminDashboardClient({
             [
               { id: "approvals", label: `Approval Queue (${pendingUsers.length})`, icon: UserCheck },
               { id: "users", label: "User Directory", icon: Users },
-              { id: "settings", label: "System Settings", icon: Settings },
+              ...(isSuperAdmin
+                ? [{ id: "settings" as const, label: "System Settings", icon: Settings }]
+                : []),
               { id: "audit", label: "Live Audit Log", icon: Activity },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
@@ -470,7 +472,7 @@ export function AdminDashboardClient({
 
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <th className="px-4 py-3 sm:px-5">User</th>
@@ -549,61 +551,65 @@ export function AdminDashboardClient({
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-right sm:px-5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openEditModal(u)}
-                            className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs"
-                          >
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                            <span>Edit</span>
-                          </Button>
-                          {u.id !== actor.id ? (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => {
-                                  if (u.isSuspended) {
-                                    void runUserAction(
-                                      {
-                                        action: "toggle_suspend",
-                                        userId: u.id,
-                                        isSuspended: false,
-                                      },
-                                      `Unsuspended ${u.displayName}.`,
-                                    );
-                                  } else {
-                                    setSuspendTarget(u);
-                                    setSuspendReason("");
-                                  }
-                                }}
-                                className={cn(
-                                  "h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs",
-                                  !u.isSuspended && "text-amber-700 hover:bg-amber-500/10",
-                                )}
-                              >
-                                <Ban className="h-3 w-3" aria-hidden="true" />
-                                <span>{u.isSuspended ? "Unsuspend" : "Suspend"}</span>
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => {
-                                  setRemoveTarget(u);
-                                  setRemoveReason("");
-                                }}
-                                className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="h-3 w-3" aria-hidden="true" />
-                                <span>Remove</span>
-                              </Button>
-                            </>
-                          ) : null}
-                        </div>
+                        {isSuperAdmin || u.role === "user" ? (
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditModal(u)}
+                              className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              <span>Edit</span>
+                            </Button>
+                            {u.id !== actor.id ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (u.isSuspended) {
+                                      void runUserAction(
+                                        {
+                                          action: "toggle_suspend",
+                                          userId: u.id,
+                                          isSuspended: false,
+                                        },
+                                        `Unsuspended ${u.displayName}.`,
+                                      );
+                                    } else {
+                                      setSuspendTarget(u);
+                                      setSuspendReason("");
+                                    }
+                                  }}
+                                  className={cn(
+                                    "h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs",
+                                    !u.isSuspended && "text-amber-700 hover:bg-amber-500/10",
+                                  )}
+                                >
+                                  <Ban className="h-3 w-3" aria-hidden="true" />
+                                  <span>{u.isSuspended ? "Unsuspend" : "Suspend"}</span>
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setRemoveTarget(u);
+                                    setRemoveReason("");
+                                  }}
+                                  className="h-8 gap-1 whitespace-nowrap rounded-xl px-2.5 text-xs text-destructive hover:bg-destructive/10"
+                                >
+                                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                  <span>Remove</span>
+                                </Button>
+                              </>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Protected</span>
+                        )}
                       </td>
                     </tr>
                   ))}

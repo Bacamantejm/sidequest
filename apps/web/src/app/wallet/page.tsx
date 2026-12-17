@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentSession } from "@/lib/supabase/server";
+import { isAdminRole } from "@/lib/demo-auth";
 import { getAllPlatformLedgerEntries, getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { AdminTransactionsClient } from "@/components/admin-transactions-client";
 import { WalletClient } from "@/components/wallet-client";
@@ -15,22 +16,22 @@ export const dynamic = "force-dynamic";
 
 export default async function WalletPage() {
   const session = await getCurrentSession();
-  const isSuperAdmin = session.demoUser?.role === "super_admin";
+  const isAdmin = isAdminRole(session.demoUser?.role);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 border-b pb-5">
         <h1 className="text-3xl font-bold tracking-tight">
-          {isSuperAdmin ? "Platform Transaction History" : "Treat Jar Wallet"}
+          {isAdmin ? "Platform Transaction History" : "Treat Jar Wallet"}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isSuperAdmin
+          {isAdmin
             ? "Clear, platform-wide Treat Jar credit ledger across all users."
             : "Track your available credits, daily check-in streak, tips, and full transaction ledger."}
         </p>
       </div>
 
-      {isSuperAdmin ? (
+      {isAdmin ? (
         <AdminTransactionsClient entries={getAllPlatformLedgerEntries()} />
       ) : session.demoUser ? (
         <WalletClient initialSnapshot={getDemoWalletSnapshot(session.demoUser)} />
