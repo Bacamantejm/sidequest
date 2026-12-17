@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
+  Check,
+  CheckCheck,
   ChevronDown,
   LayoutGrid,
   LogOut,
   Menu,
+  MessageCircle,
   PlusCircle,
-  Settings,
   ShieldAlert,
   Sparkles,
   Trophy,
@@ -17,6 +20,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import type { DemoChatThread, DemoNotification } from "@/lib/demo-notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
@@ -54,9 +58,14 @@ export function SiteHeader({
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<"none" | "messages" | "notifications" | "account">(
+    "none",
+  );
+  const [notifTab, setNotifTab] = useState<"all" | "unread">("all");
+  const [notifications, setNotifications] = useState<DemoNotification[]>([]);
+  const [threads, setThreads] = useState<DemoChatThread[]>([]);
   const [scrolled, setScrolled] = useState(false);
-  const accountRef = useRef<HTMLDivElement>(null);
+  const clusterRef = useRef<HTMLDivElement>(null);
 
   const handleSignOut = async () => {
     await fetch("/api/demo-auth", {
@@ -74,18 +83,39 @@ export function SiteHeader({
 
   useEffect(() => {
     setMenuOpen(false);
-    setAccountOpen(false);
+    setOpenPanel("none");
   }, [pathname]);
 
   useEffect(() => {
-    if (!accountOpen) return;
+    if (!userDisplayName) {
+      setNotifications([]);
+      setThreads([]);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { notifications?: DemoNotification[]; threads?: DemoChatThread[] } | null) => {
+        if (!cancelled && data) {
+          setNotifications(data.notifications ?? []);
+          setThreads(data.threads ?? []);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userDisplayName, pathname]);
+
+  useEffect(() => {
+    if (openPanel === "none") return;
     const onPointerDown = (e: MouseEvent) => {
-      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
-        setAccountOpen(false);
+      if (clusterRef.current && !clusterRef.current.contains(e.target as Node)) {
+        setOpenPanel("none");
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAccountOpen(false);
+      if (e.key === "Escape") setOpenPanel("none");
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -93,7 +123,27 @@ export function SiteHeader({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [accountOpen]);
+  }, [openPanel]);
+
+  const postNotifAction = async (payload: Record<string, unknown>) => {
+    const res = await fetch("/api/notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      notifications?: DemoNotification[];
+      threads?: DemoChatThread[];
+    };
+    if (data.notifications) setNotifications(data.notifications);
+    if (data.threads) setThreads(data.threads);
+  };
+
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const unreadThreadCount = threads.filter((t) => t.unread).length;
+  const visibleNotifs =
+    notifTab === "unread" ? notifications.filter((n) => !n.read) : notifications;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -190,38 +240,333 @@ export function SiteHeader({
                   Sign In
                 </Button>
               </Link>
-            ) : (
-              <div ref={accountRef} className="relative ml-1">
+            ) : null}
+          </nav>
+
+          {/* Right-side Facebook-style cluster (Messages, Notifications, Avatar+Chevron) + Mobile controls */}
+          <div className="flex items-center gap-2">
+            {typeof creditsBalance === "number" ? (
+              <Link href="/wallet" title="Open Treat Jar Wallet" className="md:hidden">
+                <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
+                  {creditsBalance} Cr
+                </Badge>
+              </Link>
+            ) : null}
+
+            {userDisplayName ? (
+              <div ref={clusterRef} className="relative flex items-center gap-2">
+                {/* 1. Messages / Safe Talk Box */}
                 <button
                   type="button"
-                  onClick={() => setAccountOpen((v) => !v)}
-                  aria-expanded={accountOpen}
+                  onClick={() => setOpenPanel((p) => (p === "messages" ? "none" : "messages"))}
+                  aria-expanded={openPanel === "messages"}
+                  aria-label="Safe Talk Box messages"
+                  title="Messages"
+                  className={cn(
+                    "relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                    openPanel === "messages"
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted/80 text-foreground hover:bg-muted",
+                  )}
+                >
+                  <MessageCircle className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {unreadThreadCount > 0 ? (
+                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white shadow-sm">
+                      {unreadThreadCount}
+                    </span>
+                  ) : null}
+                </button>
+
+                {/* 2. Notifications Bell */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenPanel((p) => (p === "notifications" ? "none" : "notifications"))
+                  }
+                  aria-expanded={openPanel === "notifications"}
+                  aria-label="Notifications"
+                  title="Notifications"
+                  className={cn(
+                    "relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                    openPanel === "notifications"
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted/80 text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+                  {unreadNotifCount > 0 ? (
+                    <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white shadow-sm">
+                      {unreadNotifCount}
+                    </span>
+                  ) : null}
+                </button>
+
+                {/* 3. Avatar Circle with tiny bottom-right chevron */}
+                <button
+                  type="button"
+                  onClick={() => setOpenPanel((p) => (p === "account" ? "none" : "account"))}
+                  aria-expanded={openPanel === "account"}
                   aria-haspopup="menu"
                   aria-label="Account and settings menu"
                   title={userDisplayName}
-                  className={cn(
-                    "inline-flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-muted/60",
-                    accountOpen && "border-primary/50 bg-muted/60",
-                  )}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <UserAvatar
                     name={userDisplayName}
-                    className="h-7 w-7 rounded-lg text-[11px]"
-                  />
-                  <Settings className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                  <ChevronDown
                     className={cn(
-                      "h-3.5 w-3.5 text-muted-foreground transition-transform duration-200",
-                      accountOpen && "rotate-180 text-primary",
+                      "h-10 w-10 rounded-full border text-xs",
+                      openPanel === "account" ? "border-primary ring-2 ring-primary/20" : "border-border",
                     )}
-                    aria-hidden="true"
                   />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm"
+                  >
+                    <ChevronDown className="h-2.5 w-2.5" />
+                  </span>
                 </button>
 
-                {accountOpen ? (
+                {/* Messages Popover */}
+                {openPanel === "messages" ? (
+                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-88">
+                    <div className="flex items-center justify-between border-b pb-2.5">
+                      <div>
+                        <h3 className="text-sm font-bold">Safe Talk Box</h3>
+                        <p className="text-[11px] text-muted-foreground">
+                          Active quest chats &amp; skill-swap threads
+                        </p>
+                      </div>
+                      <Link
+                        href="/"
+                        onClick={() => setOpenPanel("none")}
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Browse Quests
+                      </Link>
+                    </div>
+                    <div className="mt-2 flex max-h-80 flex-col gap-1.5 overflow-y-auto">
+                      {threads.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-muted-foreground">
+                          No active quest chats yet. Accept a skill swap or apply to a quest!
+                        </p>
+                      ) : (
+                        threads.map((thread) => (
+                          <Link
+                            key={thread.id}
+                            href={`/quests/${thread.questId}`}
+                            onClick={() => setOpenPanel("none")}
+                            className={cn(
+                              "flex items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-muted/70",
+                              thread.unread && "bg-primary/5",
+                            )}
+                          >
+                            <UserAvatar name={thread.peerName} className="h-9 w-9 shrink-0 text-xs" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate text-xs font-bold text-foreground">
+                                  {thread.peerName}
+                                </span>
+                                {thread.unread ? (
+                                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                                ) : null}
+                              </div>
+                              <p className="truncate text-[11px] font-medium text-primary">
+                                {thread.questTitle}
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {thread.lastMessage}
+                              </p>
+                            </div>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Notifications Popover */}
+                {openPanel === "notifications" ? (
+                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
+                    <div className="flex items-center justify-between gap-2 border-b pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-bold">Notifications</h3>
+                        {unreadNotifCount > 0 ? (
+                          <span className="rounded-full bg-red-600/10 px-2 py-0.5 font-mono text-[11px] font-bold text-red-600">
+                            {unreadNotifCount} new
+                          </span>
+                        ) : null}
+                      </div>
+                      {unreadNotifCount > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => void postNotifAction({ action: "mark_all_read" })}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          Mark all read
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div className="mt-2 flex gap-1.5">
+                      {(["all", "unread"] as const).map((tab) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => setNotifTab(tab)}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors",
+                            notifTab === tab
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="mt-2.5 flex max-h-96 flex-col gap-2 overflow-y-auto">
+                      {visibleNotifs.length === 0 ? (
+                        <p className="py-8 text-center text-xs text-muted-foreground">
+                          You&apos;re all caught up!
+                        </p>
+                      ) : (
+                        visibleNotifs.map((n) => (
+                          <div
+                            key={n.id}
+                            className={cn(
+                              "rounded-xl border p-3 transition-colors",
+                              !n.read ? "border-primary/25 bg-primary/5" : "bg-background",
+                            )}
+                          >
+                            <div className="flex items-start gap-2.5">
+                              <UserAvatar
+                                name={n.actorName}
+                                className="h-9 w-9 shrink-0 text-xs"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-xs font-bold text-foreground">
+                                    {n.actorName}{" "}
+                                    <span className="font-normal text-muted-foreground">
+                                      • {n.title}
+                                    </span>
+                                  </p>
+                                  {!n.read ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void postNotifAction({
+                                          action: "mark_read",
+                                          notificationId: n.id,
+                                        })
+                                      }
+                                      title="Mark as read"
+                                      className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary"
+                                    />
+                                  ) : null}
+                                </div>
+
+                                {n.offerSummary ? (
+                                  <span className="mt-1 inline-block rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
+                                    {n.offerSummary}
+                                  </span>
+                                ) : null}
+
+                                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                  {n.body}
+                                </p>
+
+                                {n.connectStatus === "pending" ? (
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void postNotifAction({
+                                          action: "respond_connect",
+                                          notificationId: n.id,
+                                          decision: "accepted",
+                                        })
+                                      }
+                                      className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90"
+                                    >
+                                      <Check className="h-3 w-3" aria-hidden="true" />
+                                      Accept &amp; Connect
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void postNotifAction({
+                                          action: "respond_connect",
+                                          notificationId: n.id,
+                                          decision: "declined",
+                                        })
+                                      }
+                                      className="inline-flex h-7 items-center rounded-lg border bg-card px-2.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
+                                    >
+                                      Decline
+                                    </button>
+                                    {n.questId ? (
+                                      <Link
+                                        href={`/quests/${n.questId}`}
+                                        onClick={() => setOpenPanel("none")}
+                                        className="ml-auto text-[11px] font-semibold text-primary hover:underline"
+                                      >
+                                        View Quest →
+                                      </Link>
+                                    ) : null}
+                                  </div>
+                                ) : n.connectStatus === "accepted" ? (
+                                  <div className="mt-2 flex items-center justify-between text-[11px]">
+                                    <span className="font-semibold text-emerald-600">
+                                      Connected in Safe Talk Box!
+                                    </span>
+                                    {n.questId ? (
+                                      <Link
+                                        href={`/quests/${n.questId}`}
+                                        onClick={() => setOpenPanel("none")}
+                                        className="font-semibold text-primary hover:underline"
+                                      >
+                                        Open Chat →
+                                      </Link>
+                                    ) : null}
+                                  </div>
+                                ) : n.connectStatus === "declined" ? (
+                                  <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+                                    Request declined
+                                  </p>
+                                ) : n.questId ? (
+                                  <Link
+                                    href={`/quests/${n.questId}`}
+                                    onClick={() => {
+                                      if (!n.read) {
+                                        void postNotifAction({
+                                          action: "mark_read",
+                                          notificationId: n.id,
+                                        });
+                                      }
+                                      setOpenPanel("none");
+                                    }}
+                                    className="mt-1.5 inline-block text-[11px] font-semibold text-primary hover:underline"
+                                  >
+                                    View Quest →
+                                  </Link>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Account & Settings Popover */}
+                {openPanel === "account" ? (
                   <div
                     role="menu"
-                    className="sq-drawer-in absolute right-0 z-50 mt-2 w-60 rounded-2xl border bg-card p-1.5 shadow-xl"
+                    className="sq-drawer-in absolute right-0 top-12 z-50 w-60 rounded-2xl border bg-card p-1.5 shadow-2xl"
                   >
                     <div className="border-b px-3 py-2.5">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
@@ -231,7 +576,9 @@ export function SiteHeader({
                             Campus Verified
                           </Badge>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">Account &amp; Settings</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            Account &amp; Settings
+                          </span>
                         )}
                       </div>
                     </div>
@@ -286,18 +633,8 @@ export function SiteHeader({
                   </div>
                 ) : null}
               </div>
-            )}
-          </nav>
-
-          {/* Mobile actions */}
-          <div className="flex items-center gap-2 md:hidden">
-            {typeof creditsBalance === "number" ? (
-              <Link href="/wallet" title="Open Treat Jar Wallet">
-                <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
-                  {creditsBalance} Cr
-                </Badge>
-              </Link>
             ) : null}
+
             <Button
               size="icon"
               variant="ghost"
@@ -305,7 +642,7 @@ export function SiteHeader({
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="relative h-10 w-10 rounded-xl"
+              className="relative h-10 w-10 rounded-xl md:hidden"
             >
               <Menu
                 className={cn(

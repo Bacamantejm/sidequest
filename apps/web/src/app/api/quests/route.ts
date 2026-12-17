@@ -4,6 +4,7 @@ import { DEMO_USER_COOKIE, type DemoUser } from "@/lib/demo-auth";
 import { signDemoUserCookie, verifyDemoUserCookie } from "@/lib/demo-session";
 import { getDemoAccountById } from "@/lib/demo-store";
 import { createDemoQuest } from "@/lib/demo-quests-store";
+import { addQuestLaunchNotification } from "@/lib/demo-notifications";
 
 function getDemoUserFromRequest(request: Request): DemoUser | null {
   const cookieHeader = request.headers.get("cookie") || "";
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
   if (result.error || !result.quest) {
     return NextResponse.json({ error: result.error ?? "Failed to create quest." }, { status: 400 });
   }
+
+  addQuestLaunchNotification(user.id, result.quest.id, result.quest.title);
 
   const res = NextResponse.json({ quest: result.quest }, { status: 201 });
   res.cookies.set(DEMO_USER_COOKIE, signDemoUserCookie(result.user), {

@@ -38,3 +38,4 @@ supabase/.temp
 .demo-users.json
 .demo-wallet.json
 .demo-quests.json
+.demo-notifications.json
