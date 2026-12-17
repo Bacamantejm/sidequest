@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Alata, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import { getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SplashLoader } from "@/components/splash-loader";
 import { PageTransition, ScrollEffects } from "@/components/motion-shell";
@@ -76,26 +76,11 @@ export default async function RootLayout({
         />
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-10"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-12 sm:px-6 sm:py-8 md:pb-10"
         >
           <PageTransition>{children}</PageTransition>
         </main>
-        <footer className="hidden border-t bg-card py-6 text-xs text-muted-foreground md:block">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6">
-            <span>
-              SideQuest — Friendly campus &amp; community micro-quests. Built with Next.js, Tailwind
-              CSS &amp; Supabase.
-            </span>
-            <nav aria-label="Footer" className="flex gap-5 font-semibold text-foreground">
-              <Link href="/moderation" className="hover:text-primary">
-                Safety Moderation Queue
-              </Link>
-              <Link href="/leaderboard" className="hover:text-primary">
-                Neighbor Heroes
-              </Link>
-            </nav>
-          </div>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

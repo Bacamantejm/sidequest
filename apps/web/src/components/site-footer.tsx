@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUp } from "lucide-react";
+import { SideQuestIcon } from "@/components/ui/sidequest-icon";
+
+export function SiteFooter() {
+  const pathname = usePathname() ?? "/";
+  if (pathname.startsWith("/auth")) return null;
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  return (
+    <footer className="relative mt-6 bg-card/85 pb-24 pt-10 text-xs text-muted-foreground md:pb-8">
+      {/* Subtle violet gradient hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"
+      />
+
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          {/* Brand & Trust Identity */}
+          <div className="flex flex-col items-start gap-3 md:col-span-5">
+            <Link
+              href="/"
+              className="group inline-flex items-center gap-2.5 rounded-xl font-display text-base font-bold tracking-tight text-foreground"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
+                <SideQuestIcon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span>SideQuest</span>
+            </Link>
+
+            <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
+              Everyday favors, skill swaps, and 15-minute campus missions—backed by peer trust and
+              in-app escrow.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                Campus Verified
+              </span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                Safe Talk Box
+              </span>
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                Treat Jar Escrow
+              </span>
+            </div>
+          </div>
+
+          {/* Link Columns */}
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:col-span-7"
+          >
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                Explore
+              </h3>
+              <ul className="flex flex-col gap-2">
+                <li>
+                  <Link href="/" className="transition-colors hover:text-primary">
+                    Quest Board
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/quests/new" className="transition-colors hover:text-primary">
+                    Post a Quest
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/leaderboard" className="transition-colors hover:text-primary">
+                    Neighbor Heroes
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                Treat Jar
+              </h3>
+              <ul className="flex flex-col gap-2">
+                <li>
+                  <Link href="/rewards" className="transition-colors hover:text-primary">
+                    Treat Shop
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/wallet" className="transition-colors hover:text-primary">
+                    Wallet &amp; Ledger
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                Safety &amp; Account
+              </h3>
+              <ul className="flex flex-col gap-2">
+                <li>
+                  <Link href="/moderation" className="transition-colors hover:text-primary">
+                    Moderation Queue
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/profile" className="transition-colors hover:text-primary">
+                    Profile &amp; Pass
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        {/* Bottom Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+          <p className="text-xs text-muted-foreground">
+            &copy; 2026 SideQuest &bull; Peer-powered campus community
+          </p>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-input bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            <span>Back to top</span>
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+}
