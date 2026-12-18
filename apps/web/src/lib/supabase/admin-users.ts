@@ -1,6 +1,6 @@
 import { normalizeRole, type ApprovalStatus, type DemoUser } from "@/lib/demo-auth";
 import type { AdminUserRecord } from "@/lib/demo-store";
-import { recordAuditLog } from "@/lib/admin-store";
+import { recordAuditLogAsync } from "@/lib/admin-store";
 
 interface SupabaseAdminUserRaw {
   id: string;
@@ -147,7 +147,7 @@ export async function runSupabaseAdminUserAction(
       app_metadata: { ...(targetRaw.app_metadata ?? {}), approval_status: "approved" },
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -164,7 +164,7 @@ export async function runSupabaseAdminUserAction(
       app_metadata: { ...(targetRaw.app_metadata ?? {}), approval_status: "rejected" },
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -188,7 +188,7 @@ export async function runSupabaseAdminUserAction(
       app_metadata: { ...(targetRaw.app_metadata ?? {}), role: nextRole },
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -213,7 +213,7 @@ export async function runSupabaseAdminUserAction(
       user_metadata: nextMeta,
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -242,7 +242,7 @@ export async function runSupabaseAdminUserAction(
       },
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -267,7 +267,7 @@ export async function runSupabaseAdminUserAction(
       password: input.newPassword,
     });
     if (res.error) return res;
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,
@@ -298,7 +298,7 @@ export async function runSupabaseAdminUserAction(
       const err = (await res.json().catch(() => null)) as { msg?: string } | null;
       return { error: err?.msg || "Failed to delete Supabase user." };
     }
-    recordAuditLog({
+    await recordAuditLogAsync({
       actorId: actor.id,
       actorEmail: actor.email,
       actorRole: actor.role,

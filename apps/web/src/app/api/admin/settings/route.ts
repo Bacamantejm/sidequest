@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminActorFromRequest } from "@/lib/admin-auth";
-import { getAuditLogs, updateSystemSettings } from "@/lib/admin-store";
+import { getAuditLogsAsync, updateSystemSettingsAsync } from "@/lib/admin-store";
 
 export async function POST(request: Request) {
   const actor = await getAdminActorFromRequest(request);
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const settings = updateSystemSettings(actor, {
+  const settings = await updateSystemSettingsAsync(actor, {
     maintenanceMode:
       typeof body.maintenanceMode === "boolean" ? body.maintenanceMode : undefined,
     maintenanceMessage:
@@ -31,6 +31,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     settings,
-    auditLogs: getAuditLogs(100),
+    auditLogs: await getAuditLogsAsync(100),
   });
 }

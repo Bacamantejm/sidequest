@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Alata, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import { getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { getSystemSettings } from "@/lib/admin-store";
+import { getSystemSettingsAsync } from "@/lib/admin-store";
 import { isAdminRole } from "@/lib/demo-auth";
 import { MaintenanceGate } from "@/components/maintenance-gate";
 import { SiteFooter } from "@/components/site-footer";
@@ -55,7 +55,7 @@ export default async function RootLayout({
   const isCampusVerified = profile?.is_campus_verified ?? false;
   const userRole = demoUser?.role ?? profile?.role ?? "user";
   const isModerator = isAdminRole(userRole) || profile?.role === "moderator";
-  const systemSettings = getSystemSettings();
+  const systemSettings = await getSystemSettingsAsync();
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>

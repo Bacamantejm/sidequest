@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { getAdminActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
-import { getAuditLogs, getSystemSettings } from "@/lib/admin-store";
+import { getAuditLogsAsync, getSystemSettingsAsync } from "@/lib/admin-store";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
@@ -76,8 +76,8 @@ export default async function AdminPage() {
         initialUsers={
           isSupabaseConfigured() ? await listSupabaseAdminUsers() : listAllDemoAccounts()
         }
-        initialSettings={getSystemSettings()}
-        initialAuditLogs={getAuditLogs(100)}
+        initialSettings={await getSystemSettingsAsync()}
+        initialAuditLogs={await getAuditLogsAsync(100)}
       />
     </div>
   );

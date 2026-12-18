@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminActorFromRequest } from "@/lib/admin-auth";
-import { getAuditLogs } from "@/lib/admin-store";
+import { getAuditLogs, getAuditLogsAsync } from "@/lib/admin-store";
 import { normalizeRole } from "@/lib/demo-auth";
 import {
   adminUpdateDemoAccount,
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       users: await listSupabaseAdminUsers(),
-      auditLogs: getAuditLogs(100),
+      auditLogs: await getAuditLogsAsync(100),
     });
   }
 
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       users: listAllDemoAccounts(),
-      auditLogs: getAuditLogs(100),
+      auditLogs: await getAuditLogsAsync(100),
     });
   }
 
