@@ -189,6 +189,34 @@ export function AdminDashboardClient({
     }
   };
 
+  // Live auto-refresh so newly signed-up users appear automatically in the Approval Queue
+  React.useEffect(() => {
+    let active = true;
+    const refreshOverview = async () => {
+      try {
+        const res = await fetch("/api/admin/overview", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          users?: AdminUserRecord[];
+          auditLogs?: AuditLogEntry[];
+        };
+        if (!active) return;
+        if (data.users) setUsers(data.users);
+        if (data.auditLogs) setAuditLogs(data.auditLogs);
+      } catch {
+        // ignore transient network errors
+      }
+    };
+
+    const timer = window.setInterval(refreshOverview, 5000);
+    window.addEventListener("focus", refreshOverview);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshOverview);
+    };
+  }, []);
+
   const pendingUsers = React.useMemo(
     () => users.filter((u) => u.approvalStatus === "pending"),
     [users],

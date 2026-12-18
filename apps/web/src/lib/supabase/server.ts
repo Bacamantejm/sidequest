@@ -128,6 +128,15 @@ export async function getActorFromSupabase(): Promise<DemoUser | null> {
     (typeof meta.display_name === "string" && meta.display_name) ||
     username;
 
+  const rawApproval =
+    (user.app_metadata?.approval_status as string | undefined) ??
+    (meta.approval_status as string | undefined);
+  const approvalStatus = isAdminRole(rawRole)
+    ? "approved"
+    : rawApproval === "pending" || rawApproval === "rejected"
+      ? rawApproval
+      : "approved";
+
   return {
     id: user.id,
     email: user.email || `${username}@sidequest.local`,
@@ -142,7 +151,7 @@ export async function getActorFromSupabase(): Promise<DemoUser | null> {
     level: profile?.level ?? 1,
     questsCompletedCount: profile?.quests_completed_count ?? 0,
     role: normalizeRole(rawRole),
-    approvalStatus: "approved",
+    approvalStatus,
     isSuspended: profile?.is_suspended ?? false,
     provider: (user.app_metadata?.provider as string | undefined) || "email",
   };

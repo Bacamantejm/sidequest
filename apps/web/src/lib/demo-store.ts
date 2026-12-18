@@ -351,12 +351,6 @@ export function authenticateDemoAccount(input: {
   }
 
   const approvalStatus = found.approvalStatus ?? "approved";
-  if (approvalStatus === "pending") {
-    return {
-      error: "Your account is pending Super Admin approval. Please wait for an administrator to approve your registration.",
-      status: 403,
-    };
-  }
   if (approvalStatus === "rejected") {
     return {
       error: "Your registration request was declined by an administrator.",

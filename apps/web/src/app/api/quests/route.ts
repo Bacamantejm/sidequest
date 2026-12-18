@@ -22,6 +22,12 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+  if (user.approvalStatus === "pending") {
+    return NextResponse.json(
+      { error: "Your account is awaiting admin approval before posting quests." },
+      { status: 403 },
+    );
+  }
 
   let body: unknown;
   try {

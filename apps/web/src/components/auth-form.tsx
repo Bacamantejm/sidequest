@@ -102,7 +102,7 @@ export function AuthForm({
       setStatus({ text: data.error || "Authentication failed.", isError: true });
       return false;
     }
-    if (data.pendingApproval) {
+    if (data.pendingApproval && !data.user) {
       setStatus({
         text:
           data.message ||
@@ -173,7 +173,7 @@ export function AuthForm({
           router.refresh();
         }
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data: signUpData, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -182,16 +182,39 @@ export function AuthForm({
               username: username || email.split("@")[0],
               campus_name: campusName || null,
               bio: bio || null,
+              approval_status: "pending",
             },
           },
         });
         if (error) {
           setStatus({ text: error.message, isError: true });
         } else {
-          setStatus({
-            text: "Check your email to confirm your SideQuest account!",
-            isError: false,
-          });
+          if (signUpData?.user?.id) {
+            await fetch("/api/auth/register-pending", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: signUpData.user.id,
+                email,
+                displayName: displayName || email.split("@")[0],
+                username: username || email.split("@")[0],
+              }),
+            }).catch(() => {});
+          }
+          if (signUpData?.session) {
+            try {
+              window.sessionStorage.setItem("sq_admin_tab_active", "1");
+            } catch {
+              // ignore
+            }
+            router.push(redirectPath);
+            router.refresh();
+          } else {
+            setStatus({
+              text: "Account created! Check your email to confirm, then sign in to browse SideQuest while awaiting admin approval.",
+              isError: false,
+            });
+          }
         }
       }
     } finally {

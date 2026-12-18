@@ -55,6 +55,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ payouts: res.payouts });
   }
 
+  if (actor.approvalStatus === "pending") {
+    return NextResponse.json(
+      { error: "Your account is awaiting admin approval before requesting payouts." },
+      { status: 403 },
+    );
+  }
+
   const method: PayoutMethod =
     body.payoutMethod === "maya" || body.payoutMethod === "bank" ? body.payoutMethod : "gcash";
   const creditsAmount = typeof body.creditsAmount === "number" ? body.creditsAmount : 0;

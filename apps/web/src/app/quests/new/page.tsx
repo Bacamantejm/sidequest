@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
 import { isCampusEmailDomain } from "@sidequest/shared";
-import { getCurrentSession } from "@/lib/supabase/server";
+import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
 import { PostQuestForm } from "@/components/post-quest-form";
 import { Button } from "@/components/ui/button";
@@ -20,11 +20,42 @@ export default async function NewQuestPage() {
   if (!session.userId) {
     redirect("/auth/login?next=%2Fquests%2Fnew&reason=post-quest");
   }
-  const isAdmin = isAdminRole(session.demoUser?.role ?? session.profile?.role);
+  const actor = session.demoUser ?? (await getActorFromSupabase());
+  const isAdmin = isAdminRole(actor?.role ?? session.profile?.role);
+  const isPendingApproval = !isAdmin && actor?.approvalStatus === "pending";
   const canPostCampusOnly = Boolean(
     session.profile?.is_campus_verified ||
-      (session.demoUser ? isCampusEmailDomain(session.demoUser.email) : false),
+      (actor ? isCampusEmailDomain(actor.email) : false),
   );
+
+  if (isPendingApproval) {
+    return (
+      <div className="mx-auto max-w-xl py-8">
+        <Card className="p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+            <Lock className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">
+            Posting Quests is Locked Until Approved
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your account is currently awaiting Super Admin approval. Meanwhile, you can explore the
+            Quest Board, check out Neighbor Heroes, and message Admin Support!
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/">
+              <Button className="rounded-xl">Browse Quest Board</Button>
+            </Link>
+            <Link href="/support">
+              <Button variant="outline" className="rounded-xl">
+                Message Admin Support
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (isAdmin) {
     return (

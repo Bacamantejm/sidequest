@@ -34,7 +34,7 @@ function mapRawUser(raw: SupabaseAdminUserRaw): AdminUserRecord {
     (typeof appMeta.role === "string" ? appMeta.role : undefined) ??
       (typeof meta.role === "string" ? meta.role : undefined),
   );
-  const approvalRaw = appMeta.approval_status;
+  const approvalRaw = appMeta.approval_status ?? meta.approval_status;
   const approvalStatus: ApprovalStatus =
     approvalRaw === "pending" || approvalRaw === "rejected" ? approvalRaw : "approved";
   const bannedUntil = raw.banned_until ? new Date(raw.banned_until).getTime() : 0;

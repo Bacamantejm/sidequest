@@ -109,17 +109,17 @@ export async function POST(request: Request) {
     if (result.error || !result.user) {
       return NextResponse.json({ error: result.error ?? "Signup failed." }, { status: 400 });
     }
-    if (result.pendingApproval) {
-      return NextResponse.json(
+    // Sign the user in right away even when pending so they can browse quests (posting stays locked until approved)
+    return attachSessionCookie(
+      NextResponse.json(
         {
-          pendingApproval: true,
-          message:
-            "Account created! Your registration is pending Super Admin approval before you can sign in.",
+          user: result.user,
+          pendingApproval: result.pendingApproval,
         },
         { status: 201 },
-      );
-    }
-    return attachSessionCookie(NextResponse.json({ user: result.user }), result.user);
+      ),
+      result.user,
+    );
   }
 
   if (action === "signin") {

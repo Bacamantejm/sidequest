@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Alata, Instrument_Sans, Source_Code_Pro } from "next/font/google";
-import { getCurrentSession } from "@/lib/supabase/server";
+import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSystemSettingsAsync } from "@/lib/admin-store";
 import { isAdminRole } from "@/lib/demo-auth";
@@ -49,12 +49,14 @@ export default async function RootLayout({
 }>) {
   const configured = isSupabaseConfigured();
   const { profile, demoUser } = await getCurrentSession();
+  const actor = demoUser ?? (await getActorFromSupabase());
 
   const displayName = profile?.display_name ?? demoUser?.displayName ?? null;
   const creditsBalance = profile?.credits_balance ?? demoUser?.creditsBalance ?? null;
   const isCampusVerified = profile?.is_campus_verified ?? false;
   const userRole = demoUser?.role ?? profile?.role ?? "user";
   const isModerator = isAdminRole(userRole) || profile?.role === "moderator";
+  const isPendingApproval = !isAdminRole(userRole) && actor?.approvalStatus === "pending";
   const systemSettings = await getSystemSettingsAsync();
 
   return (
@@ -80,6 +82,17 @@ export default async function RootLayout({
           id="main-content"
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-12 sm:px-6 sm:py-8 md:pb-10"
         >
+          {isPendingApproval ? (
+            <div
+              role="status"
+              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200"
+            >
+              <span>
+                Your account is pending admin approval. You can browse quests and Neighbor Heroes,
+                while posting quests and cash-outs are locked until approved.
+              </span>
+            </div>
+          ) : null}
           <MaintenanceGate
             maintenanceMode={systemSettings.maintenanceMode}
             maintenanceMessage={systemSettings.maintenanceMessage}
