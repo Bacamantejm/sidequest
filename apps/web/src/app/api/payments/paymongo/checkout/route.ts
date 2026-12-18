@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "PayMongo is not configured yet. Add PAYMONGO_SECRET_KEY and PAYMONGO_WEBHOOK_SECRET in your Vercel Environment Variables.",
+          "Real-money GCash and Maya top-ups are not activated yet. Please contact Admin Support or check back soon.",
       },
       { status: 503 },
     );

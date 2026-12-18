@@ -181,6 +181,14 @@ export function sendSupportMessage(
     }
   }
 
+  const lastMsg = thread.messages[thread.messages.length - 1];
+  if (!actorIsAdmin && lastMsg?.senderRole === "user") {
+    return {
+      threads: getSupportThreadsForActor(actor),
+      error: "Please wait for an Admin reply before sending another message.",
+    };
+  }
+
   const nowIso = new Date().toISOString();
   thread.messages.push({
     id: crypto.randomUUID(),
@@ -435,6 +443,16 @@ export async function sendSupportMessageAsync(
   } else {
     if (!actorIsAdmin && existingThread.user_id !== actor.id) {
       return { threads: await getSupportThreadsForActorAsync(actor), error: "Unauthorized thread." };
+    }
+    const { data: existingMsgs } = await sbRest<DbMessageRow[]>(
+      cfg,
+      `support_messages?thread_id=eq.${encodeURIComponent(existingThread.id)}&select=sender_role&order=created_at.desc&limit=1`,
+    );
+    if (!actorIsAdmin && existingMsgs?.[0]?.sender_role === "user") {
+      return {
+        threads: await getSupportThreadsForActorAsync(actor),
+        error: "Please wait for an Admin reply before sending another message.",
+      };
     }
     await sbRest(cfg, `support_threads?id=eq.${encodeURIComponent(existingThread.id)}`, {
       method: "PATCH",

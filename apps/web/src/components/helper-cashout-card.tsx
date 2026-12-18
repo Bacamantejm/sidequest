@@ -6,6 +6,7 @@ import type { PayoutMethod, PayoutRequestRecord } from "@/lib/payout-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 
 export function HelperCashoutCard() {
@@ -105,16 +106,16 @@ export function HelperCashoutCard() {
             <label htmlFor="cashout-method" className="text-xs font-semibold">
               Payout Method
             </label>
-            <select
+            <CustomSelect
               id="cashout-method"
               value={payoutMethod}
-              onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
-              className="sq-field-control rounded-xl border bg-background px-3 text-sm"
-            >
-              <option value="gcash">GCash</option>
-              <option value="maya">Maya</option>
-              <option value="bank">Bank Transfer</option>
-            </select>
+              onChange={(val) => setPayoutMethod(val as PayoutMethod)}
+              options={[
+                { value: "gcash", label: "GCash" },
+                { value: "maya", label: "Maya" },
+                { value: "bank", label: "Bank Transfer" },
+              ]}
+            />
           </div>
 
           <div className="flex flex-col gap-1">

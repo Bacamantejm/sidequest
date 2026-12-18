@@ -536,23 +536,31 @@ export function SupportChatClient({
               })}
             </div>
 
-            <form onSubmit={handleSend} className="flex items-center gap-2 border-t bg-card p-3">
-              <Input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={
-                  actorIsAdmin
-                    ? `Reply to ${selectedThread.userName}...`
-                    : "Message Admin Support..."
-                }
-                className="flex-1 rounded-xl"
-                required
-              />
-              <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
-                <Send className="h-4 w-4" aria-hidden="true" />
-                <span>Send</span>
-              </Button>
-            </form>
+            {!actorIsAdmin &&
+            selectedThread.messages.length > 0 &&
+            selectedThread.messages[selectedThread.messages.length - 1]?.senderRole === "user" ? (
+              <div className="border-t bg-muted/30 px-4 py-3 text-center text-xs font-medium text-muted-foreground">
+                Message sent. Please wait for an Admin reply before sending another message.
+              </div>
+            ) : (
+              <form onSubmit={handleSend} className="flex items-center gap-2 border-t bg-card p-3">
+                <Input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder={
+                    actorIsAdmin
+                      ? `Reply to ${selectedThread.userName}...`
+                      : "Message Admin Support..."
+                  }
+                  className="flex-1 rounded-xl"
+                  required
+                />
+                <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <span>Send</span>
+                </Button>
+              </form>
+            )}
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">

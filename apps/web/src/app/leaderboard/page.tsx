@@ -20,7 +20,9 @@ export default async function LeaderboardPage() {
   if (supabase) {
     const { data } = await supabase.rpc("get_weekly_neighbor_leaderboard", { p_limit: 20 });
     if (data && data.length > 0) {
-      leaderboard = data as LeaderboardEntry[];
+      leaderboard = (data as LeaderboardEntry[]).filter(
+        (entry) => entry.weekly_xp > 0 || entry.weekly_quests_completed > 0,
+      );
     }
   }
 

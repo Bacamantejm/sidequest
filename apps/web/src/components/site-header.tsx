@@ -863,8 +863,18 @@ export function SiteHeader({
                         visibleNotifs.map((n) => (
                           <div
                             key={n.id}
+                            onClick={
+                              n.kind === "registration_approval"
+                                ? () => {
+                                    setOpenPanel("none");
+                                    router.push("/admin");
+                                  }
+                                : undefined
+                            }
                             className={cn(
                               "rounded-xl border p-3 transition-colors",
+                              n.kind === "registration_approval" &&
+                                "cursor-pointer hover:border-primary/40",
                               !n.read ? "border-primary/25 bg-primary/5" : "bg-background",
                             )}
                           >
@@ -910,13 +920,14 @@ export function SiteHeader({
                                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() =>
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         void postNotifAction({
                                           action: "respond_approval",
                                           targetUserId: n.targetUserId,
                                           decision: "approved",
-                                        })
-                                      }
+                                        });
+                                      }}
                                       className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90"
                                     >
                                       <Check className="h-3 w-3" aria-hidden="true" />
@@ -924,13 +935,14 @@ export function SiteHeader({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() =>
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         void postNotifAction({
                                           action: "respond_approval",
                                           targetUserId: n.targetUserId,
                                           decision: "rejected",
-                                        })
-                                      }
+                                        });
+                                      }}
                                       className="inline-flex h-7 items-center rounded-lg border bg-card px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
                                     >
                                       Reject

@@ -202,24 +202,32 @@ function FloatingChatCard({
         )}
       </div>
 
-      {/* Quick Reply Composer */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t bg-card px-2.5 py-2">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={`Message ${isAdmin ? thread.userName.split(" ")[0] : "Admin"}...`}
-          className="h-9 min-w-0 flex-1 rounded-full border bg-muted/40 px-3.5 text-xs outline-none transition-colors focus:border-primary/40 focus:bg-background"
-        />
-        <button
-          type="submit"
-          disabled={!draft.trim() || sending}
-          aria-label="Send message"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <SendHorizontal className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </form>
+      {/* Quick Reply Composer (one message at a time for users until Admin replies) */}
+      {!isAdmin &&
+      thread.messages.length > 0 &&
+      thread.messages[thread.messages.length - 1]?.senderRole === "user" ? (
+        <div className="border-t bg-muted/30 px-3 py-2.5 text-center text-[11px] font-medium text-muted-foreground">
+          Message sent. Please wait for an Admin reply before sending another message.
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t bg-card px-2.5 py-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={`Message ${isAdmin ? thread.userName.split(" ")[0] : "Admin"}...`}
+            className="h-9 min-w-0 flex-1 rounded-full border bg-muted/40 px-3.5 text-xs outline-none transition-colors focus:border-primary/40 focus:bg-background"
+          />
+          <button
+            type="submit"
+            disabled={!draft.trim() || sending}
+            aria-label="Send message"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <SendHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </form>
+      )}
     </section>
   );
 }
