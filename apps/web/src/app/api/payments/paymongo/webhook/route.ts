@@ -1,5 +1,36 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { verifyPaymongoSignature } from "@/lib/paymongo";
+
+function verifyPaymongoSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+  webhookSecret: string,
+): boolean {
+  if (!signatureHeader || !webhookSecret) return false;
+  const parts = Object.fromEntries(
+    signatureHeader.split(",").map((kv) => {
+      const idx = kv.indexOf("=");
+      return idx === -1 ? [kv.trim(), ""] : [kv.slice(0, idx).trim(), kv.slice(idx + 1).trim()];
+    }),
+  );
+
+  const timestamp = parts.t;
+  const candidate = parts.li || parts.te;
+  if (!timestamp || !candidate) return false;
+
+  const expected = crypto
+    .createHmac("sha256", webhookSecret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest("hex");
+
+  try {
+    const a = Buffer.from(expected, "hex");
+    const b = Buffer.from(candidate, "hex");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   const webhookSecret = process.env.PAYMONGO_WEBHOOK_SECRET;

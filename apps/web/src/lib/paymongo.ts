@@ -1,5 +1,3 @@
-import crypto from "node:crypto";
-
 export interface CreditTopUpPackage {
   id: string;
   label: string;
@@ -46,38 +44,4 @@ export const PAYMONGO_TOPUP_PACKAGES: CreditTopUpPackage[] = [
 
 export function getTopUpPackageById(id: string): CreditTopUpPackage | undefined {
   return PAYMONGO_TOPUP_PACKAGES.find((p) => p.id === id);
-}
-
-/**
- * Verifies PayMongo's `Paymongo-Signature` header (`t=...,te=...,li=...`).
- */
-export function verifyPaymongoSignature(
-  rawBody: string,
-  signatureHeader: string | null,
-  webhookSecret: string,
-): boolean {
-  if (!signatureHeader || !webhookSecret) return false;
-  const parts = Object.fromEntries(
-    signatureHeader.split(",").map((kv) => {
-      const idx = kv.indexOf("=");
-      return idx === -1 ? [kv.trim(), ""] : [kv.slice(0, idx).trim(), kv.slice(idx + 1).trim()];
-    }),
-  );
-
-  const timestamp = parts.t;
-  const candidate = parts.li || parts.te;
-  if (!timestamp || !candidate) return false;
-
-  const expected = crypto
-    .createHmac("sha256", webhookSecret)
-    .update(`${timestamp}.${rawBody}`)
-    .digest("hex");
-
-  try {
-    const a = Buffer.from(expected, "hex");
-    const b = Buffer.from(candidate, "hex");
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
 }
