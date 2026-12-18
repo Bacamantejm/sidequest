@@ -190,6 +190,15 @@ export function AuthForm({
         });
         if (error) {
           setStatus({ text: error.message, isError: true });
+        } else if (
+          Array.isArray(signUpData?.user?.identities) &&
+          signUpData.user.identities.length === 0
+        ) {
+          setMode("signin");
+          setStatus({
+            text: "An account with this email is already registered. Please sign in instead.",
+            isError: true,
+          });
         } else {
           if (signUpData?.user?.id) {
             await fetch("/api/auth/register-pending", {
