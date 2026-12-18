@@ -216,11 +216,24 @@ export function SiteHeader({
     const res = await fetch("/api/support-chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(content !== undefined ? { action, threadId, content } : { action, threadId }),
+      body: JSON.stringify(
+        content !== undefined
+          ? threadId === "new-support-user"
+            ? { action, content }
+            : { action, threadId, content }
+          : { action, threadId },
+      ),
     });
     if (!res.ok) return;
-    const data = (await res.json()) as { threads?: SupportThread[] };
+    const data = (await res.json()) as { threads?: SupportThread[]; activeThreadId?: string };
     if (data.threads) setSupportThreads(data.threads);
+    if (threadId === "new-support-user" && data.activeThreadId) {
+      setFloatingChats((prev) =>
+        prev.map((w) =>
+          w.threadId === "new-support-user" ? { ...w, threadId: data.activeThreadId! } : w,
+        ),
+      );
+    }
   };
 
   const openFloatingChat = (threadId: string) => {
@@ -236,7 +249,9 @@ export function SiteHeader({
     });
     setOpenChatMenu(null);
     setOpenPanel("none");
-    void postSupportAction("mark_read", threadId);
+    if (threadId !== "new-support-user") {
+      void postSupportAction("mark_read", threadId);
+    }
   };
 
   const showModeration = Boolean(isModerator) || !isConfigured;
@@ -677,16 +692,28 @@ export function SiteHeader({
                     </div>
 
                     <div className="mt-2 border-t pt-2.5 text-center">
-                      <Link
-                        href="/support"
-                        onClick={() => {
-                          setOpenChatMenu(null);
-                          setOpenPanel("none");
-                        }}
-                        className="text-xs font-semibold text-primary hover:underline"
-                      >
-                        See all in Support Inbox
-                      </Link>
+                      {isAdmin ? (
+                        <Link
+                          href="/support"
+                          onClick={() => {
+                            setOpenChatMenu(null);
+                            setOpenPanel("none");
+                          }}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          See all in Support Inbox
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openFloatingChat(supportThreads[0]?.id ?? "new-support-user")
+                          }
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          Message Admin Support
+                        </button>
+                      )}
                     </div>
 
                     {/* Floating 3-dot menu anchored directly under the ... button */}

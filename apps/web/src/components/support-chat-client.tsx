@@ -203,8 +203,15 @@ export function SupportChatClient({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
-      {/* Left Thread List (Messenger-style with Search + All/Unread) */}
+    <div
+      className={
+        actorIsAdmin
+          ? "grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]"
+          : "mx-auto w-full max-w-2xl"
+      }
+    >
+      {/* Left Thread List (Admins only — regular users get a clean 1-on-1 Admin Support Chat) */}
+      {actorIsAdmin ? (
       <div ref={listCardRef} className="relative">
       <Card className="flex flex-col">
         <div className="flex flex-col gap-2.5 border-b p-4">
@@ -425,6 +432,7 @@ export function SupportChatClient({
         ) : null}
       </Card>
       </div>
+      ) : null}
 
       {/* Right Conversation Pane */}
       <Card className="flex min-h-[460px] flex-col overflow-hidden">

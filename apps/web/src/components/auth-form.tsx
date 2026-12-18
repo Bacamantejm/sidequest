@@ -83,6 +83,8 @@ export function AuthForm({
   const [campusName, setCampusName] = React.useState("");
   const [bio, setBio] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [otpStep, setOtpStep] = React.useState(false);
+  const [otpCode, setOtpCode] = React.useState("");
   const [status, setStatus] = React.useState<{ text: string; isError: boolean } | null>(null);
   const [loading, setLoading] = React.useState(false);
 
@@ -210,12 +212,64 @@ export function AuthForm({
             router.push(redirectPath);
             router.refresh();
           } else {
+            setOtpStep(true);
+            setOtpCode("");
             setStatus({
-              text: "Account created! Check your email to confirm, then sign in to browse SideQuest while awaiting admin approval.",
+              text: `We sent a 6-digit verification code to ${email}. Enter it below to activate your account.`,
               isError: false,
             });
           }
         }
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus(null);
+    const supabase = createClient();
+    if (!supabase) return;
+    const token = otpCode.trim();
+    if (token.length < 6) {
+      setStatus({ text: "Please enter the 6-digit verification code from your email.", isError: true });
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: "signup",
+      });
+      if (error) {
+        setStatus({ text: error.message, isError: true });
+        return;
+      }
+      try {
+        window.sessionStorage.setItem("sq_admin_tab_active", "1");
+      } catch {
+        // ignore
+      }
+      router.push(redirectPath);
+      router.refresh();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setStatus(null);
+    const supabase = createClient();
+    if (!supabase) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: "signup", email });
+      if (error) {
+        setStatus({ text: error.message, isError: true });
+      } else {
+        setStatus({ text: `New verification code sent to ${email}.`, isError: false });
       }
     } finally {
       setLoading(false);
@@ -306,6 +360,62 @@ export function AuthForm({
               {notice}
             </div>
           ) : null}
+          {otpStep ? (
+            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="auth-otp" className="text-sm font-semibold">
+                  6-Digit Verification Code *
+                </label>
+                <Input
+                  id="auth-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={8}
+                  placeholder="123456"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\s+/g, ""))}
+                  className="text-center font-mono text-lg tracking-widest"
+                  required
+                />
+              </div>
+              {status ? (
+                <p
+                  role="alert"
+                  className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
+                    status.isError
+                      ? "border-destructive/20 bg-destructive/10 text-destructive"
+                      : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                  }`}
+                >
+                  {status.text}
+                </p>
+              ) : null}
+              <Button type="submit" disabled={loading} className="h-11 rounded-xl font-semibold">
+                {loading ? "Verifying..." : "Verify Code & Continue"}
+              </Button>
+              <div className="flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={loading}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  Resend code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStep(false);
+                    setStatus(null);
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Back to sign up
+                </button>
+              </div>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {mode === "signup" ? (
               <>
@@ -470,6 +580,7 @@ export function AuthForm({
               {loading ? "Please wait..." : mode === "signin" ? "Sign In" : "Create Account"}
             </Button>
           </form>
+          )}
 
           <div className="relative flex items-center justify-center">
             <span className="w-full border-t" />

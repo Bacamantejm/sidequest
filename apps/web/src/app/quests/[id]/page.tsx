@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
+import Link from "next/link";
 import type { Quest, QuestApplication, QuestMessage, QuestParticipant } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DEMO_APPLICATIONS, DEMO_MESSAGES } from "@/lib/demo-data";
 import { getDemoQuestById } from "@/lib/demo-quests-store";
 import { QuestDetailClient } from "@/components/quest-detail-client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +69,26 @@ export default async function QuestDetailPage({
   }
 
   if (!quest) {
-    notFound();
+    return (
+      <div className="mx-auto max-w-lg py-10">
+        <Card className="p-8 text-center">
+          <h1 className="text-2xl font-bold tracking-tight">Quest Not Found</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            This SideQuest may have been completed, removed, or belongs to an older preview link.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link href="/">
+              <Button className="rounded-xl">Browse Quest Board</Button>
+            </Link>
+            <Link href="/support">
+              <Button variant="outline" className="rounded-xl">
+                Message Admin Support
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   return (

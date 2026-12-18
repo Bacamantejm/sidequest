@@ -233,12 +233,29 @@ export function FloatingMessengerDock({
   onSendMessage,
 }: FloatingMessengerDockProps) {
   const visible = openChats
-    .map((win) => ({
-      win,
-      thread: threads.find((t) => t.id === win.threadId),
-    }))
+    .map((win) => {
+      const existing = threads.find((t) => t.id === win.threadId);
+      if (existing) return { win, thread: existing };
+      if (win.threadId === "new-support-user") {
+        const starter: SupportThread = {
+          id: "new-support-user",
+          userId: "me",
+          userName: "SideQuest Admin Support",
+          userUsername: "admin",
+          userEmail: "",
+          subject: "Account & Platform Support",
+          status: "open",
+          unreadByAdmin: false,
+          unreadByUser: false,
+          updatedAt: new Date().toISOString(),
+          messages: [],
+        };
+        return { win, thread: starter };
+      }
+      return null;
+    })
     .filter((item): item is { win: FloatingChatWindowState; thread: SupportThread } =>
-      Boolean(item.thread),
+      Boolean(item),
     );
 
   if (visible.length === 0) return null;
