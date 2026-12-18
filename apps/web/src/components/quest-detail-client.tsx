@@ -189,6 +189,18 @@ export function QuestDetailClient({
     if (data) {
       setApplications((prev) => [data as QuestApplication, ...prev]);
     }
+    void fetch("/api/notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "emit",
+        targetUserId: quest.poster_id,
+        kind: "quest_apply",
+        title: `New application on "${quest.title}"`,
+        body: pitch.trim().slice(0, 140),
+        href: `/quests/${quest.id}`,
+      }),
+    }).catch(() => {});
     setPitch("");
     setFeedback("Application sent to the quest poster!");
   };
@@ -323,7 +335,23 @@ export function QuestDetailClient({
       message_type: "text",
     });
     if (error) setFeedback(error.message);
-    else setChatText("");
+    else {
+      setChatText("");
+      if (!isPoster) {
+        void fetch("/api/notifications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "emit",
+            targetUserId: quest.poster_id,
+            kind: "safe_talk",
+            title: `New Safe Talk message on "${quest.title}"`,
+            body: trimmed.slice(0, 140),
+            href: `/quests/${quest.id}`,
+          }),
+        }).catch(() => {});
+      }
+    }
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -427,6 +455,18 @@ export function QuestDetailClient({
       setSafetyDetails("");
       setEvidenceFile(null);
       setQuest((prev) => ({ ...prev, status: "disputed" }));
+      void fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "emit",
+          targetUserId: quest.poster_id,
+          kind: "help_me_now",
+          title: `Help-Me-Now Freeze: "${quest.title}"`,
+          body: `Safety report (${safetyReason}) logged. Moderators have frozen escrow.`,
+          href: `/moderation`,
+        }),
+      }).catch(() => {});
       setFeedback("Safety report logged. Moderators have been notified and escrow is frozen.");
       router.refresh();
     } finally {

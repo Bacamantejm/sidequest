@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isAdminRole } from "@/lib/demo-auth";
 import { getAllPlatformLedgerEntries, getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { AdminTransactionsClient } from "@/components/admin-transactions-client";
+import { HelperCashoutCard } from "@/components/helper-cashout-card";
 import { PaymongoTopUpCard } from "@/components/paymongo-topup-card";
 import { WalletClient } from "@/components/wallet-client";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export default async function WalletPage() {
       ) : actor ? (
         <div className="flex flex-col gap-6">
           <PaymongoTopUpCard />
+          <HelperCashoutCard />
           <WalletClient initialSnapshot={getDemoWalletSnapshot(actor)} />
         </div>
       ) : (

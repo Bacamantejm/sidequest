@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Activity,
   Ban,
+  Banknote,
   Check,
   KeyRound,
   Pencil,
@@ -28,7 +29,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
 
-type AdminTab = "approvals" | "users" | "settings" | "audit";
+import { AdminPayoutsPanel } from "@/components/admin-payouts-panel";
+
+type AdminTab = "approvals" | "users" | "payouts" | "settings" | "audit";
 
 interface AdminDashboardClientProps {
   actor: DemoUser;
@@ -300,6 +303,7 @@ export function AdminDashboardClient({
             [
               { id: "approvals", label: `Approval Queue (${pendingUsers.length})`, icon: UserCheck },
               { id: "users", label: "User Directory", icon: Users },
+              { id: "payouts", label: "Cash-Out Queue", icon: Banknote },
               ...(isSuperAdmin
                 ? [{ id: "settings" as const, label: "System Settings", icon: Settings }]
                 : []),
@@ -759,6 +763,8 @@ export function AdminDashboardClient({
           </CardContent>
         </Card>
       ) : null}
+
+      {tab === "payouts" ? <AdminPayoutsPanel /> : null}
 
       {/* TAB 3: GLOBAL SYSTEM SETTINGS */}
       {tab === "settings" ? (

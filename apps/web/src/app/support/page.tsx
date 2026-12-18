@@ -5,7 +5,7 @@ import { isAdminRole } from "@/lib/demo-auth";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
-import { getSupportThreadsForActor } from "@/lib/support-chat-store";
+import { getSupportThreadsForActorAsync } from "@/lib/support-chat-store";
 import { SupportChatClient } from "@/components/support-chat-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -39,7 +39,7 @@ export default async function SupportPage() {
     );
   }
 
-  const initialThreads = getSupportThreadsForActor(actor);
+  const initialThreads = await getSupportThreadsForActorAsync(actor);
   const allAccounts = isSupabaseConfigured()
     ? await listSupabaseAdminUsers()
     : listAllDemoAccounts();

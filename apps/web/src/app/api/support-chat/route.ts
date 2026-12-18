@@ -5,14 +5,14 @@ import { listAllDemoAccounts } from "@/lib/demo-store";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
 import {
-  deleteSupportThread,
-  getSupportThreadsForActor,
-  markSupportThreadRead,
-  markSupportThreadUnread,
-  sendSupportMessage,
-  setSupportThreadStatus,
-  toggleSupportThreadArchive,
-  toggleSupportThreadMute,
+  deleteSupportThreadAsync,
+  getSupportThreadsForActorAsync,
+  markSupportThreadReadAsync,
+  markSupportThreadUnreadAsync,
+  sendSupportMessageAsync,
+  setSupportThreadStatusAsync,
+  toggleSupportThreadArchiveAsync,
+  toggleSupportThreadMuteAsync,
 } from "@/lib/support-chat-store";
 
 export async function GET(request: Request) {
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     ? await listSupabaseAdminUsers()
     : listAllDemoAccounts();
   return NextResponse.json({
-    threads: getSupportThreadsForActor(user),
+    threads: await getSupportThreadsForActorAsync(user),
     directory: isAdminRole(user.role)
       ? allAccounts.filter((u) => u.id !== user.id)
       : [],
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const action = body.action;
 
   if (action === "send") {
-    const res = sendSupportMessage(user, {
+    const res = await sendSupportMessageAsync(user, {
       threadId: typeof body.threadId === "string" ? body.threadId : undefined,
       targetUserId: typeof body.targetUserId === "string" ? body.targetUserId : undefined,
       subject: typeof body.subject === "string" ? body.subject : undefined,
@@ -57,27 +57,29 @@ export async function POST(request: Request) {
     if (res.error) {
       return NextResponse.json({ error: res.error, threads: res.threads }, { status: 400 });
     }
-    return NextResponse.json({ threads: res.threads, activeThreadId: res.activeThreadId });
+    return NextResponse.json({ threads: res.threads, activeThreadId: res.thread?.id });
   }
 
   if (action === "mark_read" && typeof body.threadId === "string") {
-    return NextResponse.json({ threads: markSupportThreadRead(user, body.threadId) });
+    return NextResponse.json({ threads: await markSupportThreadReadAsync(user, body.threadId) });
   }
 
   if (action === "mark_unread" && typeof body.threadId === "string") {
-    return NextResponse.json({ threads: markSupportThreadUnread(user, body.threadId) });
+    return NextResponse.json({ threads: await markSupportThreadUnreadAsync(user, body.threadId) });
   }
 
   if (action === "toggle_archive" && typeof body.threadId === "string") {
-    return NextResponse.json({ threads: toggleSupportThreadArchive(user, body.threadId) });
+    return NextResponse.json({
+      threads: await toggleSupportThreadArchiveAsync(user, body.threadId),
+    });
   }
 
   if (action === "toggle_mute" && typeof body.threadId === "string") {
-    return NextResponse.json({ threads: toggleSupportThreadMute(user, body.threadId) });
+    return NextResponse.json({ threads: await toggleSupportThreadMuteAsync(user, body.threadId) });
   }
 
   if (action === "delete_thread" && typeof body.threadId === "string") {
-    return NextResponse.json({ threads: deleteSupportThread(user, body.threadId) });
+    return NextResponse.json({ threads: await deleteSupportThreadAsync(user, body.threadId) });
   }
 
   if (
@@ -86,7 +88,7 @@ export async function POST(request: Request) {
     (body.status === "open" || body.status === "resolved")
   ) {
     return NextResponse.json({
-      threads: setSupportThreadStatus(user, body.threadId, body.status),
+      threads: await setSupportThreadStatusAsync(user, body.threadId, body.status),
     });
   }
 

@@ -4,6 +4,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { isAdminRole, type DemoUser, type UserRole } from "@/lib/demo-auth";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { listSupabaseAdminUsers } from "@/lib/supabase/admin-users";
+import { getSupabaseServiceConfig, sbRest } from "@/lib/supabase/service-rest";
 import { listAllDemoAccounts } from "@/lib/demo-store";
 
 export interface SupportMessage {
@@ -279,4 +281,285 @@ export function deleteSupportThread(actor: DemoUser, threadId: string): SupportT
   });
   writeThreads(filtered);
   return getSupportThreadsForActor(actor);
+}
+
+// ----------------------------------------------------------------------------
+// PostgreSQL-backed Support Chat (when Supabase is configured)
+// ----------------------------------------------------------------------------
+
+interface DbThreadRow {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_username: string;
+  user_email: string;
+  subject: string;
+  status: "open" | "resolved";
+  unread_by_admin: boolean;
+  unread_by_user: boolean;
+  archived: boolean;
+  muted: boolean;
+  updated_at: string;
+}
+
+interface DbMessageRow {
+  id: string;
+  thread_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_role: UserRole;
+  content: string;
+  created_at: string;
+}
+
+export async function getSupportThreadsForActorAsync(actor: DemoUser): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return getSupportThreadsForActor(actor);
+
+  const filter = isAdminRole(actor.role) ? "" : `user_id=eq.${encodeURIComponent(actor.id)}&`;
+  const { data: threadRows } = await sbRest<DbThreadRow[]>(
+    cfg,
+    `support_threads?${filter}select=*&order=updated_at.desc`,
+  );
+  if (!threadRows || threadRows.length === 0) return [];
+
+  const threadIds = threadRows.map((t) => `"${t.id.replace(/"/g, "")}"`).join(",");
+  const { data: msgRows } = await sbRest<DbMessageRow[]>(
+    cfg,
+    `support_messages?thread_id=in.(${encodeURIComponent(threadIds)})&select=*&order=created_at.asc`,
+  );
+
+  const msgMap = new Map<string, SupportMessage[]>();
+  for (const m of msgRows ?? []) {
+    const list = msgMap.get(m.thread_id) ?? [];
+    list.push({
+      id: m.id,
+      threadId: m.thread_id,
+      senderId: m.sender_id,
+      senderName: m.sender_name,
+      senderRole: m.sender_role,
+      content: m.content,
+      createdAt: m.created_at,
+    });
+    msgMap.set(m.thread_id, list);
+  }
+
+  return threadRows.map((t) => ({
+    id: t.id,
+    userId: t.user_id,
+    userName: t.user_name,
+    userUsername: t.user_username,
+    userEmail: t.user_email,
+    subject: t.subject,
+    status: t.status,
+    unreadByAdmin: t.unread_by_admin,
+    unreadByUser: t.unread_by_user,
+    archived: t.archived,
+    muted: t.muted,
+    updatedAt: t.updated_at,
+    messages: msgMap.get(t.id) ?? [],
+  }));
+}
+
+export async function sendSupportMessageAsync(
+  actor: DemoUser,
+  input: { threadId?: string; targetUserId?: string; subject?: string; content: string },
+): Promise<{ thread?: SupportThread; threads: SupportThread[]; error?: string }> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return sendSupportMessage(actor, input);
+
+  const content = input.content.trim();
+  if (!content) {
+    return { threads: await getSupportThreadsForActorAsync(actor), error: "Message cannot be empty." };
+  }
+
+  const actorIsAdmin = isAdminRole(actor.role);
+  const nowIso = new Date().toISOString();
+
+  let threadId = input.threadId;
+  let existingThread: DbThreadRow | undefined;
+
+  if (threadId) {
+    const { data } = await sbRest<DbThreadRow[]>(
+      cfg,
+      `support_threads?id=eq.${encodeURIComponent(threadId)}&select=*`,
+    );
+    existingThread = data?.[0];
+  } else if (actorIsAdmin && input.targetUserId) {
+    const { data } = await sbRest<DbThreadRow[]>(
+      cfg,
+      `support_threads?user_id=eq.${encodeURIComponent(input.targetUserId)}&select=*`,
+    );
+    existingThread = data?.[0];
+    threadId = existingThread?.id;
+  } else if (!actorIsAdmin) {
+    const { data } = await sbRest<DbThreadRow[]>(
+      cfg,
+      `support_threads?user_id=eq.${encodeURIComponent(actor.id)}&select=*`,
+    );
+    existingThread = data?.[0];
+    threadId = existingThread?.id;
+  }
+
+  if (!existingThread) {
+    let targetUser: { id: string; displayName: string; username: string; email: string } = actor;
+    if (actorIsAdmin && input.targetUserId) {
+      const users = await listSupabaseAdminUsers();
+      const found = users.find((u) => u.id === input.targetUserId);
+      if (!found) {
+        return { threads: await getSupportThreadsForActorAsync(actor), error: "User not found." };
+      }
+      targetUser = found;
+    }
+
+    threadId = `support-${targetUser.id}`;
+    const newThread: DbThreadRow = {
+      id: threadId,
+      user_id: targetUser.id,
+      user_name: targetUser.displayName,
+      user_username: targetUser.username,
+      user_email: targetUser.email,
+      subject: input.subject?.trim() || "Account & Platform Support",
+      status: "open",
+      unread_by_admin: !actorIsAdmin,
+      unread_by_user: actorIsAdmin,
+      archived: false,
+      muted: false,
+      updated_at: nowIso,
+    };
+    await sbRest(cfg, "support_threads", {
+      method: "POST",
+      body: newThread,
+      prefer: "resolution=merge-duplicates",
+    });
+  } else {
+    if (!actorIsAdmin && existingThread.user_id !== actor.id) {
+      return { threads: await getSupportThreadsForActorAsync(actor), error: "Unauthorized thread." };
+    }
+    await sbRest(cfg, `support_threads?id=eq.${encodeURIComponent(existingThread.id)}`, {
+      method: "PATCH",
+      body: {
+        status: "open",
+        unread_by_admin: !actorIsAdmin,
+        unread_by_user: actorIsAdmin,
+        updated_at: nowIso,
+      },
+    });
+  }
+
+  await sbRest(cfg, "support_messages", {
+    method: "POST",
+    body: {
+      id: crypto.randomUUID(),
+      thread_id: threadId,
+      sender_id: actor.id,
+      sender_name: actor.displayName,
+      sender_role: actor.role,
+      content,
+      created_at: nowIso,
+    },
+  });
+
+  const threads = await getSupportThreadsForActorAsync(actor);
+  return { thread: threads.find((t) => t.id === threadId), threads };
+}
+
+export async function markSupportThreadReadAsync(actor: DemoUser, threadId: string): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return markSupportThreadRead(actor, threadId);
+
+  await sbRest(
+    cfg,
+    `support_threads?id=eq.${encodeURIComponent(threadId)}${
+      isAdminRole(actor.role) ? "" : `&user_id=eq.${encodeURIComponent(actor.id)}`
+    }`,
+    {
+      method: "PATCH",
+      body: isAdminRole(actor.role) ? { unread_by_admin: false } : { unread_by_user: false },
+    },
+  );
+  return getSupportThreadsForActorAsync(actor);
+}
+
+export async function markSupportThreadUnreadAsync(actor: DemoUser, threadId: string): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return markSupportThreadUnread(actor, threadId);
+
+  await sbRest(
+    cfg,
+    `support_threads?id=eq.${encodeURIComponent(threadId)}${
+      isAdminRole(actor.role) ? "" : `&user_id=eq.${encodeURIComponent(actor.id)}`
+    }`,
+    {
+      method: "PATCH",
+      body: isAdminRole(actor.role) ? { unread_by_admin: true } : { unread_by_user: true },
+    },
+  );
+  return getSupportThreadsForActorAsync(actor);
+}
+
+export async function toggleSupportThreadArchiveAsync(actor: DemoUser, threadId: string): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return toggleSupportThreadArchive(actor, threadId);
+
+  const { data } = await sbRest<DbThreadRow[]>(
+    cfg,
+    `support_threads?id=eq.${encodeURIComponent(threadId)}&select=id,user_id,archived`,
+  );
+  const row = data?.[0];
+  if (row && (isAdminRole(actor.role) || row.user_id === actor.id)) {
+    await sbRest(cfg, `support_threads?id=eq.${encodeURIComponent(threadId)}`, {
+      method: "PATCH",
+      body: { archived: !row.archived },
+    });
+  }
+  return getSupportThreadsForActorAsync(actor);
+}
+
+export async function toggleSupportThreadMuteAsync(actor: DemoUser, threadId: string): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return toggleSupportThreadMute(actor, threadId);
+
+  const { data } = await sbRest<DbThreadRow[]>(
+    cfg,
+    `support_threads?id=eq.${encodeURIComponent(threadId)}&select=id,user_id,muted`,
+  );
+  const row = data?.[0];
+  if (row && (isAdminRole(actor.role) || row.user_id === actor.id)) {
+    await sbRest(cfg, `support_threads?id=eq.${encodeURIComponent(threadId)}`, {
+      method: "PATCH",
+      body: { muted: !row.muted },
+    });
+  }
+  return getSupportThreadsForActorAsync(actor);
+}
+
+export async function setSupportThreadStatusAsync(
+  actor: DemoUser,
+  threadId: string,
+  status: "open" | "resolved",
+): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return setSupportThreadStatus(actor, threadId, status);
+  if (!isAdminRole(actor.role)) return getSupportThreadsForActorAsync(actor);
+
+  await sbRest(cfg, `support_threads?id=eq.${encodeURIComponent(threadId)}`, {
+    method: "PATCH",
+    body: { status },
+  });
+  return getSupportThreadsForActorAsync(actor);
+}
+
+export async function deleteSupportThreadAsync(actor: DemoUser, threadId: string): Promise<SupportThread[]> {
+  const cfg = getSupabaseServiceConfig();
+  if (!cfg) return deleteSupportThread(actor, threadId);
+
+  await sbRest(
+    cfg,
+    `support_threads?id=eq.${encodeURIComponent(threadId)}${
+      isAdminRole(actor.role) ? "" : `&user_id=eq.${encodeURIComponent(actor.id)}`
+    }`,
+    { method: "DELETE" },
+  );
+  return getSupportThreadsForActorAsync(actor);
 }

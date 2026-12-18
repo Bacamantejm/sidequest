@@ -124,26 +124,51 @@ export function SiteHeader({
       return;
     }
     let cancelled = false;
-    fetch("/api/notifications")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (
-          data: {
-            notifications?: DemoNotification[];
-            threads?: DemoChatThread[];
-            supportThreads?: SupportThread[];
-          } | null,
-        ) => {
-          if (!cancelled && data) {
-            setNotifications(data.notifications ?? []);
-            setThreads(data.threads ?? []);
-            setSupportThreads(data.supportThreads ?? []);
-          }
-        },
-      )
-      .catch(() => {});
+    const syncAlerts = () => {
+      fetch("/api/notifications")
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            data: {
+              notifications?: DemoNotification[];
+              threads?: DemoChatThread[];
+              supportThreads?: SupportThread[];
+            } | null,
+          ) => {
+            if (!cancelled && data) {
+              setNotifications(data.notifications ?? []);
+              setThreads(data.threads ?? []);
+              setSupportThreads(data.supportThreads ?? []);
+            }
+          },
+        )
+        .catch(() => {});
+    };
+
+    syncAlerts();
+
+    const supabase = createClient();
+    const channel = supabase
+      ? supabase
+          .channel("sq-live-alerts")
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "notifications" },
+            syncAlerts,
+          )
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "support_messages" },
+            syncAlerts,
+          )
+          .subscribe()
+      : null;
+
     return () => {
       cancelled = true;
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
     };
   }, [userDisplayName, pathname]);
 
