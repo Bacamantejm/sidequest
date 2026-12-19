@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 
 interface SiteHeaderProps {
   isConfigured: boolean;
+  userId?: string | null;
   userDisplayName?: string | null;
   creditsBalance?: number | null;
   isCampusVerified?: boolean;
@@ -65,6 +66,7 @@ function isActive(pathname: string, href: string): boolean {
 
 export function SiteHeader({
   isConfigured,
+  userId,
   userDisplayName,
   creditsBalance,
   isCampusVerified,
@@ -164,8 +166,11 @@ export function SiteHeader({
           .subscribe()
       : null;
 
+    const pollTimer = window.setInterval(syncAlerts, 2500);
+
     return () => {
       cancelled = true;
+      window.clearInterval(pollTimer);
       if (supabase && channel) {
         void supabase.removeChannel(channel);
       }
@@ -916,7 +921,7 @@ export function SiteHeader({
                                   {n.body}
                                 </p>
 
-                                {n.kind === "registration_approval" && n.targetUserId ? (
+                                {isAdmin && n.kind === "registration_approval" && n.targetUserId ? (
                                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                                     <button
                                       type="button"
@@ -1256,6 +1261,7 @@ export function SiteHeader({
         openChats={floatingChats}
         threads={supportThreads}
         isAdmin={isAdmin}
+        currentUserId={userId}
         onToggleMinimize={(threadId) =>
           setFloatingChats((prev) =>
             prev.map((w) =>

@@ -16,6 +16,7 @@ interface FloatingMessengerDockProps {
   openChats: FloatingChatWindowState[];
   threads: SupportThread[];
   isAdmin: boolean;
+  currentUserId?: string | null;
   onToggleMinimize: (threadId: string) => void;
   onClose: (threadId: string) => void;
   onSendMessage: (threadId: string, content: string) => Promise<void>;
@@ -33,6 +34,7 @@ function FloatingChatCard({
   thread,
   minimized,
   isAdmin,
+  currentUserId,
   onToggleMinimize,
   onClose,
   onSendMessage,
@@ -40,6 +42,7 @@ function FloatingChatCard({
   thread: SupportThread;
   minimized: boolean;
   isAdmin: boolean;
+  currentUserId?: string | null;
   onToggleMinimize: () => void;
   onClose: () => void;
   onSendMessage: (content: string) => Promise<void>;
@@ -127,7 +130,7 @@ function FloatingChatCard({
             href={`/support?thread=${thread.id}`}
             title="Open in full Support Inbox"
             aria-label="Open in full Support Inbox"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
           >
             <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -136,7 +139,7 @@ function FloatingChatCard({
             onClick={onToggleMinimize}
             title="Minimize"
             aria-label="Minimize chat"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -145,7 +148,7 @@ function FloatingChatCard({
             onClick={onClose}
             title="Close"
             aria-label={`Close chat with ${peerTitle}`}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-primary transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -162,40 +165,51 @@ function FloatingChatCard({
             Say hi to start the conversation!
           </p>
         ) : (
-          thread.messages.map((m) => {
-            const isMine = isAdmin ? m.senderRole !== "user" : m.senderRole === "user";
+          thread.messages.map((m, idx) => {
+            const isMine = currentUserId
+              ? m.senderId === currentUserId
+              : isAdmin
+                ? m.senderRole !== "user"
+                : m.senderRole === "user";
+            const isLastMine = isMine && idx === thread.messages.length - 1;
             return (
-              <div
-                key={m.id}
-                className={cn(
-                  "flex items-end gap-1.5",
-                  isMine ? "justify-end" : "justify-start",
-                )}
-              >
-                {!isMine ? (
-                  <UserAvatar
-                    name={m.senderName}
-                    className="mb-0.5 h-6 w-6 shrink-0 rounded-full text-[9px]"
-                  />
-                ) : null}
+              <div key={m.id} className="flex flex-col">
                 <div
                   className={cn(
-                    "max-w-[78%] rounded-2xl px-3 py-2 text-xs leading-relaxed shadow-xs",
-                    isMine
-                      ? "rounded-br-sm bg-primary text-primary-foreground"
-                      : "rounded-bl-sm bg-muted text-foreground",
+                    "flex items-end gap-1.5",
+                    isMine ? "justify-end" : "justify-start",
                   )}
                 >
-                  <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                  <p
+                  {!isMine ? (
+                    <UserAvatar
+                      name={m.senderName}
+                      className="mb-0.5 h-6 w-6 shrink-0 rounded-full text-[9px]"
+                    />
+                  ) : null}
+                  <div
                     className={cn(
-                      "mt-1 text-[9px]",
-                      isMine ? "text-primary-foreground/75 text-right" : "text-muted-foreground",
+                      "max-w-[78%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-xs",
+                      isMine
+                        ? "rounded-br-sm bg-primary text-primary-foreground"
+                        : "rounded-bl-sm bg-muted text-foreground",
                     )}
                   >
-                    {formatMsgTime(m.createdAt)}
-                  </p>
+                    <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                    <p
+                      className={cn(
+                        "mt-1 text-[9px]",
+                        isMine ? "text-right text-primary-foreground/75" : "text-muted-foreground",
+                      )}
+                    >
+                      {formatMsgTime(m.createdAt)}
+                    </p>
+                  </div>
                 </div>
+                {isLastMine ? (
+                  <span className="mt-0.5 pr-1 text-right text-[10px] text-muted-foreground">
+                    Sent
+                  </span>
+                ) : null}
               </div>
             );
           })
@@ -236,6 +250,7 @@ export function FloatingMessengerDock({
   openChats,
   threads,
   isAdmin,
+  currentUserId,
   onToggleMinimize,
   onClose,
   onSendMessage,
@@ -286,6 +301,7 @@ export function FloatingMessengerDock({
             thread={thread}
             minimized={win.minimized}
             isAdmin={isAdmin}
+            currentUserId={currentUserId}
             onToggleMinimize={() => onToggleMinimize(thread.id)}
             onClose={() => onClose(thread.id)}
             onSendMessage={(content) => onSendMessage(thread.id, content)}

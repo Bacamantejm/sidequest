@@ -72,6 +72,7 @@ export default async function RootLayout({
         </a>
         <SiteHeader
           isConfigured={configured}
+          userId={actor?.id ?? null}
           userDisplayName={displayName}
           creditsBalance={creditsBalance}
           isCampusVerified={isCampusVerified}

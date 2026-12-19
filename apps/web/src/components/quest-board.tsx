@@ -32,9 +32,10 @@ import { cn } from "@/lib/utils";
 
 interface QuestBoardProps {
   initialQuests: Quest[];
+  isAdmin?: boolean;
 }
 
-export function QuestBoard({ initialQuests }: QuestBoardProps) {
+export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) {
   const [search, setSearch] = React.useState("");
   const [selectedCategory, setSelectedCategory] = React.useState<QuestCategoryId | "all">("all");
   const [selectedReward, setSelectedReward] = React.useState<RewardType | "all">("all");
@@ -625,9 +626,15 @@ export function QuestBoard({ initialQuests }: QuestBoardProps) {
                 Clear Filters
               </Button>
             )}
-            <Link href="/quests/new">
-              <Button>Post a New Quest</Button>
-            </Link>
+            {isAdmin ? (
+              <Link href="/admin">
+                <Button>Open Admin Console</Button>
+              </Link>
+            ) : (
+              <Link href="/quests/new">
+                <Button>Post a New Quest</Button>
+              </Link>
+            )}
           </div>
         </Card>
       ) : (

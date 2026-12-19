@@ -145,6 +145,21 @@ export function SupportChatClient({
   }, []);
 
   React.useEffect(() => {
+    const refreshThreads = async () => {
+      try {
+        const res = await fetch("/api/support-chat", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { threads?: SupportThread[] };
+        if (data.threads) setThreads(data.threads);
+      } catch {
+        // ignore transient errors
+      }
+    };
+    const timer = window.setInterval(refreshThreads, 2500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  React.useEffect(() => {
     if (!selectedThread) return;
     const isUnread = actorIsAdmin ? selectedThread.unreadByAdmin : selectedThread.unreadByUser;
     if (isUnread) {

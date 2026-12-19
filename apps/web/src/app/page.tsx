@@ -193,7 +193,43 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <QuestBoard initialQuests={quests} />
+      {/* Realistic 3-step User Workflow Strip (hidden for SuperAdmin/Admin) */}
+      {!isAdmin ? (
+        <section
+          aria-label="How SideQuest works"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+              01 • Post or Pick
+            </p>
+            <p className="mt-1 text-sm font-bold text-foreground">Share a Task or Skill Swap</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Offer Treat Jar Credits, cash handoff, or peer skill swaps in under a minute.
+            </p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+              02 • Safe Talk Box
+            </p>
+            <p className="mt-1 text-sm font-bold text-foreground">Chat &amp; Coordinate Live</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Match with verified campus peers with Promise Timers and Escrow protection.
+            </p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-xs">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+              03 • Earn &amp; Cash Out
+            </p>
+            <p className="mt-1 text-sm font-bold text-foreground">Withdraw via GCash or Maya</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Complete quests, earn XP &amp; Happy-Helper stickers, and cash out real PHP.
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      <QuestBoard initialQuests={quests} isAdmin={isAdmin} />
     </div>
   );
 }
