@@ -46,7 +46,8 @@ export default async function RewardsPage() {
     );
   }
 
-  const snapshot = session.demoUser ? getDemoWalletSnapshot(session.demoUser) : null;
+  const actor = session.demoUser ?? session.supabaseActor;
+  const snapshot = actor ? getDemoWalletSnapshot(actor) : null;
 
   return (
     <div className="flex flex-col gap-8">

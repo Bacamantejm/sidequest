@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { TREAT_SHOP_MAP, type ShopItemId } from "@sidequest/shared";
 import { DEMO_USER_COOKIE, type DemoUser } from "@/lib/demo-auth";
-import { signDemoUserCookie, verifyDemoUserCookie } from "@/lib/demo-session";
-import { getDemoAccountById } from "@/lib/demo-store";
+import { getActorFromRequest } from "@/lib/admin-auth";
+import { signDemoUserCookie } from "@/lib/demo-session";
 import {
   claimDemoCommunityRefill,
   claimDemoDailyCheckin,
@@ -14,27 +14,21 @@ import {
   tipDemoHelper,
 } from "@/lib/demo-wallet";
 
-function getDemoUserFromRequest(request: Request): DemoUser | null {
-  const cookieHeader = request.headers.get("cookie") || "";
-  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${DEMO_USER_COOKIE}=([^;]+)`));
-  const parsed = verifyDemoUserCookie(match ? decodeURIComponent(match[1]!) : null);
-  if (!parsed) return null;
-  return getDemoAccountById(parsed.id) ?? parsed;
-}
-
 function withUpdatedCookie(res: NextResponse, user: DemoUser): NextResponse {
-  res.cookies.set(DEMO_USER_COOKIE, signDemoUserCookie(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 604800,
-  });
+  if (process.env.NEXT_PUBLIC_DEMO_AUTH === "true") {
+    res.cookies.set(DEMO_USER_COOKIE, signDemoUserCookie(user), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 604800,
+    });
+  }
   return res;
 }
 
 export async function GET(request: Request) {
-  const user = getDemoUserFromRequest(request);
+  const user = await getActorFromRequest(request);
   if (!user) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
@@ -42,7 +36,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = getDemoUserFromRequest(request);
+  const user = await getActorFromRequest(request);
   if (!user) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
