@@ -9,7 +9,7 @@ import { getDemoAccountById } from "@/lib/demo-store";
 function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   return fetch(input, {
     ...init,
-    signal: init?.signal ?? AbortSignal.timeout(3000),
+    signal: init?.signal ?? AbortSignal.timeout(8000),
   });
 }
 
@@ -50,6 +50,7 @@ export const getCurrentSession = cache(
     userId: string | null;
     profile: Profile | null;
     demoUser: DemoUser | null;
+    supabaseActor: DemoUser | null;
   }> => {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
@@ -91,71 +92,54 @@ export const getCurrentSession = cache(
         const resolvedRole = (
           appRole && isAdminRole(appRole) ? appRole : baseProfile.role
         ) as Profile["role"];
+        const rawApproval =
+          (userData.user.app_metadata?.approval_status as string | undefined) ??
+          (meta.approval_status as string | undefined);
+        const approvalStatus = isAdminRole(resolvedRole)
+          ? "approved"
+          : rawApproval === "pending" || rawApproval === "rejected"
+            ? rawApproval
+            : "approved";
+        const mergedProfile: Profile = { ...baseProfile, role: resolvedRole };
+        const supabaseActor: DemoUser = {
+          id: userData.user.id,
+          email: userData.user.email || `${mergedProfile.username}@sidequest.local`,
+          username: mergedProfile.username,
+          displayName: mergedProfile.display_name,
+          campusName: mergedProfile.campus_name || "SideQuest HQ",
+          address: null,
+          phone: null,
+          bio: mergedProfile.bio || "",
+          creditsBalance: mergedProfile.credits_balance ?? 0,
+          xp: mergedProfile.xp ?? 0,
+          level: mergedProfile.level ?? 1,
+          questsCompletedCount: mergedProfile.quests_completed_count ?? 0,
+          role: normalizeRole(resolvedRole),
+          approvalStatus,
+          isSuspended: mergedProfile.is_suspended ?? false,
+          provider: (userData.user.app_metadata?.provider as string | undefined) || "email",
+        };
         return {
           userId: userData.user.id,
-          profile: { ...baseProfile, role: resolvedRole },
+          profile: mergedProfile,
           demoUser: null,
+          supabaseActor,
         };
       }
-      return { userId: null, profile: null, demoUser: null };
+      return { userId: null, profile: null, demoUser: null, supabaseActor: null };
     }
 
     const cookieStore = await cookies();
     const parsedDemo = verifyDemoUserCookie(cookieStore.get(DEMO_USER_COOKIE)?.value);
     const demoUser = parsedDemo ? (getDemoAccountById(parsedDemo.id) ?? parsedDemo) : null;
-    return { userId: demoUser?.id ?? null, profile: null, demoUser };
+    return { userId: demoUser?.id ?? null, profile: null, demoUser, supabaseActor: null };
   },
 );
 
-export async function getActorFromSupabase(): Promise<DemoUser | null> {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return null;
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData?.user;
-  if (!user) return null;
-
-  const { profile } = await getCurrentSession();
-  const rawRole = (user.app_metadata?.role as string | undefined) ?? profile?.role;
-
-  const meta = user.user_metadata ?? {};
-  const username =
-    profile?.username ||
-    (typeof meta.username === "string" && meta.username) ||
-    user.email?.split("@")[0] ||
-    "user";
-  const displayName =
-    profile?.display_name ||
-    (typeof meta.display_name === "string" && meta.display_name) ||
-    username;
-
-  const rawApproval =
-    (user.app_metadata?.approval_status as string | undefined) ??
-    (meta.approval_status as string | undefined);
-  const approvalStatus = isAdminRole(rawRole)
-    ? "approved"
-    : rawApproval === "pending" || rawApproval === "rejected"
-      ? rawApproval
-      : "approved";
-
-  return {
-    id: user.id,
-    email: user.email || `${username}@sidequest.local`,
-    username,
-    displayName,
-    campusName: profile?.campus_name || "SideQuest HQ",
-    address: null,
-    phone: null,
-    bio: profile?.bio || "",
-    creditsBalance: profile?.credits_balance ?? 0,
-    xp: profile?.xp ?? 0,
-    level: profile?.level ?? 1,
-    questsCompletedCount: profile?.quests_completed_count ?? 0,
-    role: normalizeRole(rawRole),
-    approvalStatus,
-    isSuspended: profile?.is_suspended ?? false,
-    provider: (user.app_metadata?.provider as string | undefined) || "email",
-  };
-}
+export const getActorFromSupabase = cache(async (): Promise<DemoUser | null> => {
+  const { supabaseActor } = await getCurrentSession();
+  return supabaseActor;
+});
 
 export async function getAdminActorFromSupabase(): Promise<DemoUser | null> {
   const actor = await getActorFromSupabase();
