@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Alata, Instrument_Sans, Source_Code_Pro } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSystemSettingsAsync } from "@/lib/admin-store";
@@ -12,25 +12,27 @@ import { PageTransition, ScrollEffects } from "@/components/motion-shell";
 import "./globals.css";
 import "./motion.css";
 
-const display = Alata({
-  weight: "400",
+const display = Plus_Jakarta_Sans({
+  weight: ["500", "600", "700", "800"],
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
 });
-const body = Instrument_Sans({
+const body = Inter({
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
 });
-const mono = Source_Code_Pro({
+const mono = JetBrains_Mono({
+  weight: ["500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#4214D1",
+  themeColor: "#131525",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -86,7 +88,7 @@ export default async function RootLayout({
           {isPendingApproval ? (
             <div
               role="status"
-              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-900 dark:text-amber-200"
+              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-xs font-medium text-primary"
             >
               <span>
                 Your account is pending admin approval. You can browse quests and Neighbor Heroes,

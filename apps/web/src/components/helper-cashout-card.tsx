@@ -147,7 +147,7 @@ export function HelperCashoutCard() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-2.5 sm:col-span-2 lg:col-span-4">
             <div className="text-xs text-muted-foreground">
               Net Payout:{" "}
-              <span className="font-mono text-sm font-bold text-emerald-700">₱{netPhp}</span>{" "}
+              <span className="font-mono text-sm font-bold text-success">₱{netPhp}</span>{" "}
               <span className="text-[11px]">
                 ({numericCredits} Cr − {feeCredits} Cr {feePercent}% fee)
               </span>
@@ -168,7 +168,7 @@ export function HelperCashoutCard() {
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               statusMsg.isError
                 ? "border-destructive/20 bg-destructive/10 text-destructive"
-                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
             }`}
           >
             {statusMsg.text}

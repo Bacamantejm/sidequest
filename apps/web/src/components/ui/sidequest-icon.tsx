@@ -7,31 +7,49 @@ export interface SideQuestIconProps extends React.SVGProps<SVGSVGElement> {
 }
 
 /**
- * Minimalist geometric compass-waypoint icon for SideQuest.
- * Matches 24x24 single-weight monochrome outline iconography.
+ * SideQuest compass-star crest logo matching the midnight-navy & gold RPG identity.
+ * Renders cleanly at navbar, footer, auth, and splash sizes.
  */
 export function SideQuestIcon({
   size = 24,
-  strokeWidth = 1.75,
+  strokeWidth = 1.6,
   className,
   ...props
 }: SideQuestIconProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
+      viewBox="0 0 32 32"
       width={size}
       height={size}
       fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
       className={cn("shrink-0", className)}
       {...props}
     >
-      <circle cx="12" cy="12" r="8.5" />
-      <polygon points="15.25 8.75 13.35 13.35 8.75 15.25 10.65 10.65" />
+      {/* Outer compass crest ring */}
+      <circle cx="16" cy="16" r="13.5" fill="#1B1F36" stroke="#F5C451" strokeWidth={strokeWidth} />
+      {/* Inner subtle dial ring */}
+      <circle cx="16" cy="16" r="9.8" stroke="#A2A8C9" strokeWidth="0.9" strokeOpacity="0.6" />
+      {/* Cardinal compass ticks */}
+      <path
+        d="M16 1.5V5M16 27V30.5M1.5 16H5M27 16H30.5"
+        stroke="#F5C451"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      {/* Four-point compass star (secondary lavender points) */}
+      <path
+        d="M16 6.2L18.1 13.9L25.8 16L18.1 18.1L16 25.8L13.9 18.1L6.2 16L13.9 13.9L16 6.2Z"
+        fill="#E4DEFF"
+        fillOpacity="0.88"
+      />
+      {/* Tilted adventurer needle pointing North-East (gold + crisp white) */}
+      <polygon points="22.8 9.2 18.3 18.3 16 16" fill="#F5C451" />
+      <polygon points="9.2 22.8 13.7 13.7 16 16" fill="#7C6CF0" />
+      <polygon points="22.8 9.2 13.7 13.7 16 16" fill="#FDE68A" />
+      {/* Center core hub */}
+      <circle cx="16" cy="16" r="2.6" fill="#131525" stroke="#F5C451" strokeWidth="1.1" />
+      <circle cx="16" cy="16" r="1" fill="#F5F6FB" />
     </svg>
   );
 }

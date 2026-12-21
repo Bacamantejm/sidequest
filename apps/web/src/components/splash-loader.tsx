@@ -10,10 +10,10 @@ export function BrandLoader({ label = "Loading SideQuest..." }: { label?: string
       <div className="relative inline-flex h-16 w-16 items-center justify-center">
         <span
           aria-hidden="true"
-          className="absolute inset-0 animate-spin rounded-2xl border-2 border-primary/20 border-t-primary"
+          className="absolute inset-0 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
         />
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow">
-          <SideQuestIcon className="h-6 w-6" aria-hidden="true" />
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full">
+          <SideQuestIcon className="h-12 w-12" aria-hidden="true" />
         </span>
       </div>
       <span className="font-display text-sm font-semibold tracking-tight text-muted-foreground">

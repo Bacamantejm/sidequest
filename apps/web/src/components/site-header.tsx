@@ -336,8 +336,8 @@ export function SiteHeader({
             href="/"
             className="group flex items-center gap-2.5 rounded-xl font-display text-lg font-bold tracking-tight"
           >
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110">
-              <SideQuestIcon className="h-5 w-5" aria-hidden="true" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110">
+              <SideQuestIcon className="h-9 w-9" aria-hidden="true" />
             </span>
             <span>SideQuest</span>
             {!isConfigured ? (

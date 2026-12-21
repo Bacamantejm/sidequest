@@ -110,7 +110,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                       className={cn(
                         "rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold shadow-sm",
                         isFirst
-                          ? "border-primary/20 bg-white/95 text-primary"
+                          ? "border-primary/30 bg-card/95 text-primary"
                           : "border-primary/20 bg-primary/10 text-primary",
                       )}
                     >

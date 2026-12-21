@@ -114,7 +114,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
               type="button"
               onClick={() => setLaunchedQuestId(null)}
               aria-label="Dismiss launch notice"
-              className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-500/15"
+              className="rounded-lg p-1 text-success hover:bg-emerald-500/15"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

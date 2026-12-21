@@ -341,8 +341,8 @@ export function AuthForm({
       {/* Stitch Brand Header */}
       <div className="flex flex-col items-center gap-2 text-center">
         <Link href="/" className="group inline-flex items-center gap-2.5">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow transition-transform duration-300 group-hover:scale-105">
-            <SideQuestIcon className="h-5 w-5" aria-hidden="true" />
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-105">
+            <SideQuestIcon className="h-10 w-10" aria-hidden="true" />
           </span>
           <span className="font-display text-2xl font-bold tracking-tight">SideQuest</span>
         </Link>
@@ -394,7 +394,7 @@ export function AuthForm({
                   className={`rounded-xl border px-3.5 py-2.5 text-sm font-medium ${
                     status.isError
                       ? "border-destructive/20 bg-destructive/10 text-destructive"
-                      : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                      : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
                   }`}
                 >
                   {status.text}

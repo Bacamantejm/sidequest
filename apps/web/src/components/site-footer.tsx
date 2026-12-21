@@ -29,8 +29,8 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
               href="/"
               className="group inline-flex items-center gap-2.5 rounded-xl font-display text-base font-bold tracking-tight text-foreground"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
-                <SideQuestIcon className="h-4 w-4" aria-hidden="true" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
+                <SideQuestIcon className="h-8 w-8" aria-hidden="true" />
               </span>
               <span>SideQuest</span>
             </Link>

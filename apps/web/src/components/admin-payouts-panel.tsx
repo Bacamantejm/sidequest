@@ -72,7 +72,7 @@ export function AdminPayoutsPanel() {
             className={`rounded-xl border px-3.5 py-2 text-xs font-medium ${
               msg.isError
                 ? "border-destructive/20 bg-destructive/10 text-destructive"
-                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700"
+                : "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
             }`}
           >
             {msg.text}
