@@ -1277,6 +1277,9 @@ export function SiteHeader({
         onSendMessage={async (threadId, content) => {
           await postSupportAction("send", threadId, content);
         }}
+        onThreadAction={async (action, threadId) => {
+          await postSupportAction(action, threadId);
+        }}
       />
     </>
   );

@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Maximize2, Minus, SendHorizontal, X } from "lucide-react";
+import {
+  Archive,
+  Ban,
+  BellOff,
+  ChevronDown,
+  Flag,
+  Maximize2,
+  Minus,
+  SendHorizontal,
+  Trash2,
+  UserCircle2,
+  X,
+} from "lucide-react";
 import type { SupportThread } from "@/lib/support-chat-store";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
@@ -20,6 +32,10 @@ interface FloatingMessengerDockProps {
   onToggleMinimize: (threadId: string) => void;
   onClose: (threadId: string) => void;
   onSendMessage: (threadId: string, content: string) => Promise<void>;
+  onThreadAction?: (
+    action: "toggle_mute" | "toggle_archive" | "delete_thread",
+    threadId: string,
+  ) => Promise<void>;
 }
 
 function formatMsgTime(iso: string): string {
@@ -38,6 +54,7 @@ function FloatingChatCard({
   onToggleMinimize,
   onClose,
   onSendMessage,
+  onThreadAction,
 }: {
   thread: SupportThread;
   minimized: boolean;
@@ -46,10 +63,34 @@ function FloatingChatCard({
   onToggleMinimize: () => void;
   onClose: () => void;
   onSendMessage: (content: string) => Promise<void>;
+  onThreadAction?: (
+    action: "toggle_mute" | "toggle_archive" | "delete_thread",
+  ) => Promise<void>;
 }) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   const peerTitle = isAdmin ? thread.userName : "SideQuest Admin Support";
   const peerSub = isAdmin ? `@${thread.userUsername} • ${thread.subject}` : thread.subject;
@@ -108,22 +149,152 @@ function FloatingChatCard({
       className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
     >
       {/* Messenger Header */}
-      <div className="flex items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
-        <button
-          type="button"
-          onClick={onToggleMinimize}
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-          title="Minimize chat"
-        >
-          <span className="relative shrink-0">
-            <UserAvatar name={peerTitle} className="h-8 w-8 rounded-full text-xs" />
-            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold leading-tight text-foreground">{peerTitle}</p>
-            <p className="truncate text-[10px] text-muted-foreground">{peerSub}</p>
-          </div>
-        </button>
+      <div className="relative flex items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
+        <div ref={menuRef} className="relative flex min-w-0 flex-1 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label={`Chat actions for ${peerTitle}`}
+            aria-expanded={menuOpen}
+            className="group flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-0.5 text-left transition-colors hover:bg-muted/70"
+          >
+            <span className="relative shrink-0">
+              <UserAvatar name={peerTitle} className="h-8 w-8 rounded-full text-xs" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 text-xs font-bold leading-tight text-foreground">
+                <span className="truncate">{peerTitle}</span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-200",
+                    menuOpen && "rotate-180",
+                  )}
+                  aria-hidden="true"
+                />
+              </span>
+              <p className="truncate text-[10px] text-muted-foreground">{peerSub}</p>
+            </div>
+          </button>
+
+          {menuOpen ? (
+            <div
+              role="menu"
+              className="sq-drawer-in absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl border bg-card p-1.5 shadow-2xl"
+            >
+              <Link
+                href={isAdmin ? "/admin" : "/profile"}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <UserCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>View profile</span>
+              </Link>
+              <Link
+                href={`/support?thread=${thread.id}`}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Maximize2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>Open in Support Inbox</span>
+              </Link>
+              {onThreadAction && thread.id !== "new-support-user" ? (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await onThreadAction("toggle_mute");
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    <BellOff className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span>{thread.muted ? "Unmute notifications" : "Mute notifications"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      setMenuOpen(false);
+                      await onThreadAction("toggle_archive");
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    <Archive className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span>{thread.archived ? "Unarchive chat" : "Archive chat"}</span>
+                  </button>
+                </>
+              ) : null}
+              <div className="my-1 border-t" />
+              {isAdmin && thread.id !== "new-support-user" ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    const res = await fetch("/api/admin/users", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "toggle_suspend",
+                        userId: thread.userId,
+                        isSuspended: true,
+                        reason: "Blocked from Support Chat",
+                      }),
+                    });
+                    setActionNotice(
+                      res.ok ? `${thread.userName} suspended.` : "Could not suspend user.",
+                    );
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  <Ban className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <span>Block / Suspend user</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActionNotice("User blocked locally.");
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  <Ban className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <span>Block user</span>
+                </button>
+              )}
+              <Link
+                href="/moderation"
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Flag className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <span>Report</span>
+              </Link>
+              {onThreadAction && thread.id !== "new-support-user" ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    await onThreadAction("delete_thread");
+                    onClose();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Delete chat</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
           <Link
@@ -154,6 +325,21 @@ function FloatingChatCard({
           </button>
         </div>
       </div>
+
+      {/* Action notice bar */}
+      {actionNotice ? (
+        <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-foreground">
+          <span>{actionNotice}</span>
+          <button
+            type="button"
+            onClick={() => setActionNotice(null)}
+            className="text-muted-foreground hover:text-foreground"
+            aria-label="Dismiss notice"
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
       {/* Message Stream */}
       <div
@@ -254,6 +440,7 @@ export function FloatingMessengerDock({
   onToggleMinimize,
   onClose,
   onSendMessage,
+  onThreadAction,
 }: FloatingMessengerDockProps) {
   const visible = openChats
     .map((win) => {
@@ -305,6 +492,11 @@ export function FloatingMessengerDock({
             onToggleMinimize={() => onToggleMinimize(thread.id)}
             onClose={() => onClose(thread.id)}
             onSendMessage={(content) => onSendMessage(thread.id, content)}
+            onThreadAction={
+              onThreadAction
+                ? (action) => onThreadAction(action, thread.id)
+                : undefined
+            }
           />
         </div>
       ))}
