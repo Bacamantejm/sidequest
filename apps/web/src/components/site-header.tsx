@@ -34,6 +34,7 @@ import type { SupportThread } from "@/lib/support-chat-store";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -407,6 +408,7 @@ export function SiteHeader({
 
           {/* Right-side Facebook-style cluster (Messages, Notifications, Avatar+Chevron) + Mobile controls */}
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {!isAdmin && typeof creditsBalance === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet" className="md:hidden">
                 <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">

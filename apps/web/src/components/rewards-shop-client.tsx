@@ -203,7 +203,7 @@ export function RewardsShopClient({
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {item.category}
               </span>
-              <span className="font-mono text-xs font-bold tabular-nums text-primary-foreground">
+              <span className="rounded-full bg-primary px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-primary-foreground shadow-sm">
                 {item.cost} Cr
               </span>
             </div>

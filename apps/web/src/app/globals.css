@@ -29,6 +29,29 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: 230 33% 97%;
+  --foreground: 232 29% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 232 29% 13%;
+  --primary: 40 90% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 242 35% 93%;
+  --secondary-foreground: 242 38% 28%;
+  --muted: 230 25% 92%;
+  --muted-foreground: 230 16% 38%;
+  --accent: 42 95% 91%;
+  --accent-foreground: 36 80% 24%;
+  --success: 158 64% 34%;
+  --success-foreground: 0 0% 100%;
+  --destructive: 0 80% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 230 22% 84%;
+  --input: 230 22% 84%;
+  --ring: 40 90% 45%;
+}
+
 @layer base {
   * {
     @apply border-border;
