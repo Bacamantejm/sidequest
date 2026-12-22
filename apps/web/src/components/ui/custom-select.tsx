@@ -108,7 +108,7 @@ export function CustomSelect({
                     setOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors",
+                    "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.985]",
                     isPill ? "text-xs font-medium" : "text-sm",
                     isSelected
                       ? "bg-primary/10 font-semibold text-primary"

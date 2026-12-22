@@ -1,94 +1,107 @@
-/* SideQuest motion & interaction layer (smooth, tactile, reduced-motion safe) */
+/* SideQuest motion & interaction layer (buttery smooth, tactile, reduced-motion safe) */
 
 html {
   scroll-behavior: smooth;
 }
 
-/* Page & module/tab enter: every route transition glides + settles in */
+/* Page & module/tab enter: crisp, fast settle */
 .sq-page-enter {
-  animation: sq-page-in 320ms var(--ease-out) both;
+  animation: sq-page-in 220ms var(--ease-out) both;
 }
 
 /* Scroll-triggered reveal for cards and sections (pure CSS, hydration-safe) */
 .sq-reveal {
-  animation: sq-rise 460ms var(--ease-out) both;
-  animation-delay: calc(min(var(--sq-index, 0), 6) * 45ms);
+  animation: sq-rise 280ms var(--ease-out) both;
+  animation-delay: calc(min(var(--sq-index, 0), 6) * 35ms);
 }
 
 @supports (animation-timeline: view()) {
   .sq-reveal {
     animation: sq-scroll-rise linear both;
     animation-timeline: view();
-    animation-range: entry 0% cover 24%;
+    animation-range: entry 0% cover 20%;
   }
 }
 
-/* Collapsible drawer / filter panel reveal */
+/* Collapsible drawer / dropdown / popover reveal */
 .sq-drawer-in {
-  animation: sq-drawer-in 220ms var(--ease-out) both;
+  animation: sq-drawer-in 160ms var(--ease-out) both;
   transform-origin: top center;
 }
 
 /* Quick tactile pop when selecting chips/tabs */
 .sq-chip-active {
-  animation: sq-chip-pop 260ms var(--ease-spring) both;
+  animation: sq-chip-pop 200ms var(--ease-out) both;
 }
 
-/* Subtle top scroll progress bar */
+/* Subtle top scroll progress bar (transform updated directly on element, zero root recalc) */
 .sq-scroll-progress {
-  transform: scaleX(var(--sq-scroll-progress, 0));
-  transition: transform 80ms linear;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 /* Staggered children (cards, list rows) */
 .sq-stagger > * {
-  animation: sq-rise 480ms var(--ease-out) both;
+  animation: sq-rise 280ms var(--ease-out) both;
 }
-.sq-stagger > *:nth-child(1) { animation-delay: 20ms; }
-.sq-stagger > *:nth-child(2) { animation-delay: 60ms; }
-.sq-stagger > *:nth-child(3) { animation-delay: 100ms; }
-.sq-stagger > *:nth-child(4) { animation-delay: 140ms; }
-.sq-stagger > *:nth-child(5) { animation-delay: 180ms; }
-.sq-stagger > *:nth-child(6) { animation-delay: 220ms; }
-.sq-stagger > *:nth-child(n + 7) { animation-delay: 260ms; }
+.sq-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.sq-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.sq-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.sq-stagger > *:nth-child(4) { animation-delay: 100ms; }
+.sq-stagger > *:nth-child(5) { animation-delay: 125ms; }
+.sq-stagger > *:nth-child(6) { animation-delay: 150ms; }
+.sq-stagger > *:nth-child(n + 7) { animation-delay: 170ms; }
 
-/* Interactive cards lift on hover */
+/* Interactive cards lift smoothly on fine pointers and depress on click */
 .sq-lift {
   transition:
-    transform 260ms var(--ease-out),
-    box-shadow 260ms var(--ease-out),
-    border-color 200ms ease;
-}
-.sq-lift:hover {
-  transform: translateY(-3px) scale(1.018);
-  border-color: hsl(var(--primary) / 0.35);
-  box-shadow:
-    0 12px 28px -12px hsl(var(--primary) / 0.28),
-    0 2px 6px -2px hsl(252 30% 10% / 0.06);
-}
-.sq-lift:active {
-  transform: translateY(-1px) scale(0.99);
+    transform 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    border-color 150ms ease;
 }
 
-/* Global smoothing for native interactive elements */
-:where(a, button, [role="button"], select, input, textarea, summary) {
+@media (hover: hover) and (pointer: fine) {
+  .sq-lift:hover {
+    transform: translateY(-2px);
+    border-color: hsl(var(--primary) / 0.38);
+    box-shadow:
+      0 10px 24px -12px hsl(var(--primary) / 0.24),
+      0 2px 6px -2px hsl(252 30% 10% / 0.08);
+  }
+}
+
+.sq-lift:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Global smoothing for interactive controls */
+:where(a, button, [role="button"], [role="tab"], [role="option"], select, input, textarea, summary) {
   transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 200ms var(--ease-out),
-    transform 160ms var(--ease-out),
-    opacity 180ms ease;
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 160ms var(--ease-out),
+    transform 140ms var(--ease-out),
+    opacity 140ms ease;
 }
 
 :where(input, textarea, select):focus-visible {
   outline: none;
   border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.15);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.18);
 }
 
-/* Ripple-free tactile press for chips / pills built from plain buttons */
-:where(button, [role="button"]):not(:disabled):active {
+/* Crisp tactile press feedback across buttons, tabs, options, and styled links */
+:where(
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  summary,
+  a[class*="rounded"],
+  a[class*="inline-flex"],
+  a[class*="flex"]
+):not(:disabled):not([aria-disabled="true"]):active {
   transform: scale(0.97);
 }
 
@@ -115,7 +128,7 @@ html {
     hsl(var(--muted)) 100%
   );
   background-size: 200% 100%;
-  animation: sq-shimmer 1.4s linear infinite;
+  animation: sq-shimmer 1.2s linear infinite;
 }
 
 /* Gentle ambient float for hero visuals */
@@ -126,42 +139,41 @@ html {
   animation: sq-float 7.5s ease-in-out 1.2s infinite;
 }
 
-/* Native <dialog> open animation */
+/* Native <dialog> open animation (starts from 0.96, never 0) */
 dialog[open] {
-  animation: sq-pop 260ms var(--ease-spring) both;
+  animation: sq-pop 200ms var(--ease-out) both;
 }
 dialog[open]::backdrop {
-  animation: sq-fade 220ms ease both;
+  animation: sq-fade 160ms ease both;
 }
 
 @keyframes sq-float {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes sq-page-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.992); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes sq-drawer-in {
-  from { opacity: 0; transform: translateY(-6px) scaleY(0.96); }
-  to { opacity: 1; transform: translateY(0) scaleY(1); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes sq-chip-pop {
-  0% { transform: scale(0.94); }
-  55% { transform: scale(1.045); }
+  0% { transform: scale(0.95); }
   100% { transform: scale(1); }
 }
 @keyframes sq-scroll-rise {
-  from { opacity: 0; transform: translateY(20px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 @keyframes sq-rise {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes sq-pop {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes sq-fade {

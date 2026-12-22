@@ -14,6 +14,7 @@ Design for real users first. Every screen should feel calm, obvious, and fast to
 - **No em dashes in copy:** Do not use `—` in UI text or microcopy. Use short, direct sentences with periods, commas, or colons.
 - **No technical jargon in UI copy:** Never expose internal field names, SQL/HTTP errors, or engineering terms (`RLS`, `RPC`, `DTO`, `webhook`, `payload`, `state machine`) to users. Write plain, actionable guidance.
 - **No decorative emojis in UI chrome:** Use `lucide-react` or `apps/web/src/components/ui/sidequest-icon.tsx` instead of inline emojis in buttons, navbars, badges, and alerts.
+- **Buttery-smooth motion & tactile feedback:** Every interactive control (buttons, chips, tabs, nav links, cards, dropdowns) must give immediate tactile feedback (`scale(0.97)` on `:active`, crisp focus ring, subtle hover on fine pointers). Keep UI transitions under `250ms` using strong `ease-out` (`var(--ease-out)`), animate only GPU-composited `transform`/`opacity` (never `transition: all` or per-scroll root CSS vars), gate hover lifts with `@media (hover: hover) and (pointer: fine)`, and respect `prefers-reduced-motion`.
 - **Mobile-first & resilient layouts:** Every page, modal, card, and toolbar must work cleanly from `320px` to desktop with zero unintended horizontal overflow. Keep headers/filters compact (collapsible panels or single-line scrollable chips on small screens), maintain `>= 40px` touch targets (`48px` via `.sq-field-control` for form inputs), preserve visible `:focus-visible` outlines, and always handle loading, empty, and error states cleanly.
 
 ---
@@ -68,4 +69,4 @@ Do not rely on duplicated prose for schema or domain definitions; read the sourc
 - **Verification checks:** Run relevant checks after edits (`pnpm typecheck`, `pnpm build`, `pnpm lint`, `pnpm test`). Note current coverage limits:
   - `pnpm test` runs Vitest in `@sidequest/shared` only.
   - `@sidequest/mobile` `build` and `lint` scripts currently run `tsc --noEmit` only.
-- **Git hygiene:** Do not commit or push to `origin/main` unless the user explicitly asks.
+- **Auto-push to `main`:** After completing requested code changes and verifying checks pass (`pnpm typecheck`, `pnpm build`, `pnpm lint`, `pnpm test`), stage all relevant modified/new files (never `.env*`, `.demo-*.json`, or scratch files), commit with a concise conventional commit message, and push directly to `origin main`.
