@@ -69,17 +69,19 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
                   </Link>
                 </li>
                 {!isSuperAdmin ? (
-                  <li>
-                    <Link href="/quests/new" className="transition-colors hover:text-primary">
-                      Post a Quest
-                    </Link>
-                  </li>
+                  <>
+                    <li>
+                      <Link href="/quests/new" className="transition-colors hover:text-primary">
+                        Post a Quest
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/leaderboard" className="transition-colors hover:text-primary">
+                        Neighbor Heroes
+                      </Link>
+                    </li>
+                  </>
                 ) : null}
-                <li>
-                  <Link href="/leaderboard" className="transition-colors hover:text-primary">
-                    Neighbor Heroes
-                  </Link>
-                </li>
               </ul>
             </div>
 

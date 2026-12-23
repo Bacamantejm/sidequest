@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { BADGE_DEFINITIONS, type LeaderboardEntry } from "@sidequest/shared";
+import { type LeaderboardEntry } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DEMO_HERO_SPOTLIGHTS, DEMO_LEADERBOARD } from "@/lib/demo-data";
 import { LeaderboardClient } from "@/components/leaderboard-client";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Neighbor Heroes & Badges | SideQuest",
+  title: "Neighbor Heroes | SideQuest",
 };
 
 export const dynamic = "force-dynamic";
@@ -43,34 +42,6 @@ export default async function LeaderboardPage() {
       </section>
 
       <LeaderboardClient leaderboard={leaderboard} spotlights={spotlights} />
-
-      {/* Level-Up Badges */}
-      <section aria-labelledby="badges-heading" className="flex flex-col gap-4">
-        <div>
-          <h2 id="badges-heading" className="text-2xl font-bold tracking-tight">
-            Level-Up Badges
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Milestones unlocked automatically as you complete quests and help peers.
-          </p>
-        </div>
-        <div className="sq-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {BADGE_DEFINITIONS.map((badge, idx) => (
-            <Card key={badge.id} className="sq-lift flex flex-col justify-between gap-2 p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Milestone
-                </span>
-                <span className="font-mono text-xs font-semibold text-muted-foreground">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-              </div>
-              <h3 className="text-base font-bold">{badge.name}</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">{badge.description}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

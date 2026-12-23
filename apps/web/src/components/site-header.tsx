@@ -316,7 +316,9 @@ export function SiteHeader({
   const desktopNavItems: NavItem[] = [
     { href: "/", label: "Quest Board", icon: LayoutGrid },
     ...(!isAdmin ? [{ href: "/rewards", label: "Treat Shop", icon: Sparkles }] : []),
-    { href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" },
+    ...(!isAdmin
+      ? [{ href: "/leaderboard", label: "Neighbor Heroes", icon: Trophy, iconClass: "text-amber-500" }]
+      : []),
     ...(isAdmin ? [{ href: "/admin", label: "Admin Console", icon: ShieldCheck }] : []),
   ];
 
@@ -1219,12 +1221,21 @@ export function SiteHeader({
       >
         <ul className="mx-auto grid max-w-md grid-cols-4 items-end px-2">
           <MobileTab href="/" label="Quests" icon={LayoutGrid} active={isActive(pathname, "/")} />
-          <MobileTab
-            href="/leaderboard"
-            label="Heroes"
-            icon={Trophy}
-            active={isActive(pathname, "/leaderboard")}
-          />
+          {isAdmin ? (
+            <MobileTab
+              href="/moderation"
+              label="Queue"
+              icon={ShieldAlert}
+              active={isActive(pathname, "/moderation")}
+            />
+          ) : (
+            <MobileTab
+              href="/leaderboard"
+              label="Heroes"
+              icon={Trophy}
+              active={isActive(pathname, "/leaderboard")}
+            />
+          )}
           <li className="flex justify-center">
             {isAdmin ? (
               <Link
