@@ -324,6 +324,11 @@ export function SiteHeader({
 
   const hideChrome = pathname.startsWith("/auth");
 
+  const openPanelFromMobileMenu = (panel: "messages" | "notifications" | "account") => {
+    setMenuOpen(false);
+    setOpenPanel(panel);
+  };
+
   if (hideChrome) return null;
 
   return (
@@ -337,7 +342,7 @@ export function SiteHeader({
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 rounded-xl font-display text-lg font-bold tracking-tight"
+            className="group flex min-w-0 items-center gap-2 rounded-xl font-display text-base font-bold tracking-tight sm:gap-2.5 sm:text-lg"
           >
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110">
               <SideQuestIcon className="h-9 w-9" aria-hidden="true" />
@@ -351,7 +356,7 @@ export function SiteHeader({
           </Link>
 
           {/* Desktop nav */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {desktopNavItems.map(({ href, label }) => {
               const active = isActive(pathname, href);
               return (
@@ -412,7 +417,11 @@ export function SiteHeader({
           <div className="flex items-center gap-2">
             <ThemeToggle />
             {!isAdmin && typeof creditsBalance === "number" ? (
-              <Link href="/wallet" title="Open Treat Jar Wallet" className="md:hidden">
+              <Link
+                href="/wallet"
+                title="Open Treat Jar Wallet"
+                className="hidden sm:inline-flex lg:hidden"
+              >
                 <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
                   {creditsBalance} Cr
                 </Badge>
@@ -429,7 +438,7 @@ export function SiteHeader({
                   aria-label="Safe Talk Box messages"
                   title="Messages"
                   className={cn(
-                    "relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                    "relative hidden h-10 w-10 items-center justify-center rounded-full transition-colors sm:inline-flex",
                     openPanel === "messages"
                       ? "bg-primary/15 text-primary"
                       : "bg-muted/80 text-foreground hover:bg-muted",
@@ -453,7 +462,7 @@ export function SiteHeader({
                   aria-label="Notifications"
                   title="Notifications"
                   className={cn(
-                    "relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                    "relative hidden h-10 w-10 items-center justify-center rounded-full transition-colors sm:inline-flex",
                     openPanel === "notifications"
                       ? "bg-primary/15 text-primary"
                       : "bg-muted/80 text-foreground hover:bg-muted",
@@ -475,7 +484,7 @@ export function SiteHeader({
                   aria-haspopup="menu"
                   aria-label="Account and settings menu"
                   title={userDisplayName}
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative hidden h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
                 >
                   <UserAvatar
                     name={userDisplayName}
@@ -496,7 +505,7 @@ export function SiteHeader({
                 {openPanel === "messages" ? (
                   <div
                     ref={messagesPopoverRef}
-                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3.5 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-[400px]"
+                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-[400px]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2.5">
                       <h3 className="text-lg font-bold tracking-tight">Chats</h3>
@@ -823,7 +832,7 @@ export function SiteHeader({
 
                 {/* Notifications Popover */}
                 {openPanel === "notifications" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 rounded-2xl border bg-card p-3 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-12 md:w-96">
+                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-96">
                     <div className="flex items-center justify-between gap-2 border-b pb-2.5">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold">Notifications</h3>
@@ -1052,7 +1061,7 @@ export function SiteHeader({
                 {openPanel === "account" ? (
                   <div
                     role="menu"
-                    className="sq-drawer-in absolute right-0 top-12 z-50 w-60 rounded-2xl border bg-card p-1.5 shadow-2xl"
+                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-60"
                   >
                     <div className="border-b px-3 py-2.5">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
@@ -1138,7 +1147,7 @@ export function SiteHeader({
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="relative h-10 w-10 rounded-xl md:hidden"
+              className="relative h-10 w-10 rounded-xl lg:hidden"
             >
               <Menu
                 className={cn(
@@ -1162,12 +1171,73 @@ export function SiteHeader({
         <div
           id="mobile-menu"
           className={cn(
-            "grid overflow-hidden border-t bg-card transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden",
+            "grid max-h-[calc(100dvh-4rem)] overflow-hidden border-t bg-card transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden",
             menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] border-transparent opacity-0",
           )}
         >
-          <div className="min-h-0">
+          <div className="min-h-0 overflow-y-auto">
             <div className="flex flex-col gap-2 px-4 py-4">
+              {userDisplayName ? (
+                <div className="flex flex-col gap-2.5 rounded-2xl border bg-muted/30 p-3 sm:hidden">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <UserAvatar
+                      name={userDisplayName}
+                      className="h-10 w-10 shrink-0 rounded-full border text-xs"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {!isAdmin && typeof creditsBalance === "number"
+                          ? `${creditsBalance} Credits`
+                          : isSuperAdmin
+                            ? "Super Admin"
+                            : isAdmin
+                              ? "Admin"
+                              : "SideQuest member"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openPanelFromMobileMenu("messages")}
+                      aria-label={`Messages${unreadThreadCount > 0 ? ` (${unreadThreadCount} unread)` : ""}`}
+                      className="relative flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border bg-card px-2 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted/70"
+                    >
+                      <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span>Messages</span>
+                      {unreadThreadCount > 0 ? (
+                        <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[9px] font-bold text-white">
+                          {unreadThreadCount}
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPanelFromMobileMenu("notifications")}
+                      aria-label={`Notifications${unreadNotifCount > 0 ? ` (${unreadNotifCount} unread)` : ""}`}
+                      className="relative flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border bg-card px-2 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted/70"
+                    >
+                      <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span>Alerts</span>
+                      {unreadNotifCount > 0 ? (
+                        <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[9px] font-bold text-white">
+                          {unreadNotifCount}
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPanelFromMobileMenu("account")}
+                      aria-label="Account and settings menu"
+                      className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border bg-card px-2 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted/70"
+                    >
+                      <UserCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span>Account</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {!isAdmin ? (
                 <Link
                   href="/rewards"
@@ -1217,7 +1287,7 @@ export function SiteHeader({
       {/* Mobile bottom tab bar */}
       <nav
         aria-label="Mobile primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto grid max-w-md grid-cols-4 items-end px-2">
           <MobileTab href="/" label="Quests" icon={LayoutGrid} active={isActive(pathname, "/")} />

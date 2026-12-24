@@ -14,7 +14,7 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
   };
 
   return (
-    <footer className="relative mt-6 bg-card/85 pb-24 pt-10 text-xs text-muted-foreground md:pb-8">
+    <footer className="relative mt-6 bg-card/85 pb-24 pt-10 text-xs text-muted-foreground lg:pb-8">
       {/* Subtle violet gradient hairline */}
       <div
         aria-hidden="true"

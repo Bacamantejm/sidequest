@@ -501,7 +501,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
             </button>
           </div>
 
-          <fieldset className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <fieldset className="-mx-1 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <legend className="visually-hidden">Quest category filters</legend>
             <button
               type="button"

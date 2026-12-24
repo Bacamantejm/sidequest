@@ -387,20 +387,20 @@ export function AdminDashboardClient({
                     key={u.id}
                     className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:px-6"
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
                       <UserAvatar name={u.displayName} className="h-10 w-10 shrink-0 text-xs" />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold">{u.displayName}</span>
+                          <span className="break-words font-bold">{u.displayName}</span>
                           <span className="text-xs text-muted-foreground">@{u.username}</span>
                           <Badge variant="secondary">Pending</Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                           {u.email}
                           {u.campusName ? ` • ${u.campusName}` : ""}
                         </p>
                         {u.bio ? (
-                          <p className="mt-1 text-xs text-foreground/85">{u.bio}</p>
+                          <p className="mt-1 break-words text-xs text-foreground/85">{u.bio}</p>
                         ) : null}
                       </div>
                     </div>
@@ -545,7 +545,7 @@ export function AdminDashboardClient({
                       </Badge>
                     ) : null}
                     {u.isSuspended && u.suspendReason ? (
-                      <span className="text-[11px] text-destructive/90">
+                      <span className="break-words text-[11px] text-destructive/90 [overflow-wrap:anywhere]">
                         Reason: {u.suspendReason}
                       </span>
                     ) : null}
@@ -930,7 +930,7 @@ export function AdminDashboardClient({
                           ({ROLE_LABELS[log.actorRole]})
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{log.details}</p>
+                      <p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{log.details}</p>
                     </div>
                     <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
                       {new Date(log.timestamp).toLocaleString()}
@@ -953,7 +953,7 @@ export function AdminDashboardClient({
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold">Edit User &amp; Security</h3>
@@ -1077,7 +1077,7 @@ export function AdminDashboardClient({
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
@@ -1205,7 +1205,7 @@ export function AdminDashboardClient({
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in w-full max-w-md rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">

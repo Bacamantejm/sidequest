@@ -50,6 +50,7 @@ export function SupportChatClient({
     right: number;
   } | null>(null);
   const listCardRef = React.useRef<HTMLDivElement>(null);
+  const conversationRef = React.useRef<HTMLDivElement>(null);
   const [draft, setDraft] = React.useState("");
   const [newTargetUserId, setNewTargetUserId] = React.useState<string>(directory[0]?.id ?? "");
   const [startingNew, setStartingNew] = React.useState(false);
@@ -159,6 +160,30 @@ export function SupportChatClient({
     return () => window.clearInterval(timer);
   }, []);
 
+  // When an admin selects a thread (or arrives via ?thread=) on a stacked mobile layout,
+  // bring the conversation pane into view so it doesn't sit below the thread list.
+  React.useEffect(() => {
+    if (!actorIsAdmin || !selectedId) return;
+    if (typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const raf = window.requestAnimationFrame(() => {
+      conversationRef.current?.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [selectedId, actorIsAdmin]);
+
+  React.useEffect(() => {
+    if (!actorIsAdmin || !startingNew) return;
+    if (typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches) return;
+    const raf = window.requestAnimationFrame(() => {
+      conversationRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [startingNew, actorIsAdmin]);
+
   React.useEffect(() => {
     if (!selectedThread) return;
     const isUnread = actorIsAdmin ? selectedThread.unreadByAdmin : selectedThread.unreadByUser;
@@ -242,7 +267,7 @@ export function SupportChatClient({
                 size="sm"
                 variant={startingNew ? "default" : "outline"}
                 onClick={() => setStartingNew((v) => !v)}
-                className="h-8 gap-1 rounded-xl px-2.5 text-xs"
+                className="h-8 shrink-0 gap-1 rounded-xl px-2.5 text-xs"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>New</span>
@@ -450,12 +475,15 @@ export function SupportChatClient({
       ) : null}
 
       {/* Right Conversation Pane */}
-      <Card className="flex min-h-[460px] flex-col overflow-hidden">
+      <Card
+        ref={conversationRef}
+        className="flex h-[min(72dvh,640px)] min-h-[420px] min-w-0 scroll-mt-20 flex-col overflow-hidden"
+      >
         {startingNew && actorIsAdmin ? (
           <div className="flex flex-1 flex-col justify-between p-5">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 border-b pb-3">
-                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <h3 className="text-base font-bold">Start Direct Chat with User</h3>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -484,10 +512,10 @@ export function SupportChatClient({
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Write a message to this user..."
-                className="flex-1 rounded-xl"
+                className="min-w-0 flex-1 rounded-xl"
                 required
               />
-              <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
+              <Button type="submit" disabled={sending} className="shrink-0 gap-1.5 rounded-xl">
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span>Send</span>
               </Button>
@@ -495,14 +523,17 @@ export function SupportChatClient({
           </div>
         ) : selectedThread ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
-              <div className="flex items-center gap-2.5">
-                <UserAvatar name={selectedThread.userName} className="h-9 w-9 text-xs" />
-                <div>
-                  <h3 className="text-sm font-bold">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b p-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <UserAvatar
+                  name={selectedThread.userName}
+                  className="h-9 w-9 shrink-0 text-xs"
+                />
+                <div className="min-w-0">
+                  <h3 className="break-words text-sm font-bold">
                     {actorIsAdmin ? selectedThread.userName : "SideQuest Admin Support"}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="break-words text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                     {selectedThread.userEmail} • {selectedThread.subject}
                   </p>
                 </div>
@@ -522,7 +553,7 @@ export function SupportChatClient({
               ) : null}
             </div>
 
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-muted/20 p-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-muted/20 p-4">
               {selectedThread.messages.map((m) => {
                 const isMine = m.senderId === actor.id;
                 const isAdminSender = isAdminRole(m.senderRole);
@@ -530,14 +561,14 @@ export function SupportChatClient({
                   <div
                     key={m.id}
                     className={cn(
-                      "flex max-w-[82%] flex-col gap-1 rounded-2xl px-3.5 py-2.5 text-sm shadow-xs",
+                      "flex max-w-[85%] min-w-0 flex-col gap-1 rounded-2xl px-3.5 py-2.5 text-sm shadow-xs",
                       isMine
                         ? "self-end bg-primary text-primary-foreground"
                         : "self-start border bg-card text-foreground",
                     )}
                   >
-                    <div className="flex items-center gap-1.5 text-[10px] opacity-80">
-                      <span className="font-bold">{m.senderName}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] opacity-80">
+                      <span className="break-words font-bold">{m.senderName}</span>
                       {isAdminSender ? (
                         <span className="rounded bg-black/15 px-1.5 py-0.5 font-mono uppercase">
                           {m.senderRole === "super_admin" ? "Super Admin" : "Admin"}
@@ -545,7 +576,9 @@ export function SupportChatClient({
                       ) : null}
                       <span>• {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                     </div>
-                    <p className="leading-relaxed">{m.content}</p>
+                    <p className="whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">
+                      {m.content}
+                    </p>
                   </div>
                 );
               })}
@@ -554,11 +587,14 @@ export function SupportChatClient({
             {!actorIsAdmin &&
             selectedThread.messages.length > 0 &&
             selectedThread.messages[selectedThread.messages.length - 1]?.senderRole === "user" ? (
-              <div className="border-t bg-muted/30 px-4 py-3 text-center text-xs font-medium text-muted-foreground">
+              <div className="shrink-0 border-t bg-muted/30 px-4 py-3 text-center text-xs font-medium text-muted-foreground">
                 Message sent. Please wait for an Admin reply before sending another message.
               </div>
             ) : (
-              <form onSubmit={handleSend} className="flex items-center gap-2 border-t bg-card p-3">
+              <form
+                onSubmit={handleSend}
+                className="flex shrink-0 items-center gap-2 border-t bg-card p-3"
+              >
                 <Input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -567,10 +603,10 @@ export function SupportChatClient({
                       ? `Reply to ${selectedThread.userName}...`
                       : "Message Admin Support..."
                   }
-                  className="flex-1 rounded-xl"
+                  className="min-w-0 flex-1 rounded-xl"
                   required
                 />
-                <Button type="submit" disabled={sending} className="gap-1.5 rounded-xl">
+                <Button type="submit" disabled={sending} className="shrink-0 gap-1.5 rounded-xl">
                   <Send className="h-4 w-4" aria-hidden="true" />
                   <span>Send</span>
                 </Button>
@@ -598,10 +634,10 @@ export function SupportChatClient({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Write your message to Admin Support..."
-                  className="flex-1 rounded-xl"
+                  className="min-w-0 flex-1 rounded-xl"
                   required
                 />
-                <Button type="submit" disabled={sending} className="rounded-xl">
+                <Button type="submit" disabled={sending} className="shrink-0 rounded-xl">
                   Send
                 </Button>
               </form>

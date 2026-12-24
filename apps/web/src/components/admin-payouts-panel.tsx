@@ -114,11 +114,11 @@ export function AdminPayoutsPanel() {
                       {p.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     Net: <span className="font-mono font-bold text-foreground">₱{p.netAmountPhp}</span>{" "}
                     ({p.creditsAmount} Cr • {p.feePercent}% fee) → {p.accountName} ({p.accountNumber})
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 break-words text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                     {p.userEmail} • {new Date(p.createdAt).toLocaleString()}
                   </p>
                 </div>

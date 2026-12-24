@@ -146,10 +146,10 @@ function FloatingChatCard({
   return (
     <section
       aria-label={`Chat with ${peerTitle}`}
-      className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
+      className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:max-h-[calc(100dvh-0.75rem)] sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
     >
       {/* Messenger Header */}
-      <div className="relative flex items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
+      <div className="relative flex shrink-0 items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
         <div ref={menuRef} className="relative flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
@@ -180,7 +180,7 @@ function FloatingChatCard({
           {menuOpen ? (
             <div
               role="menu"
-              className="sq-drawer-in absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl border bg-card p-1.5 shadow-2xl"
+              className="sq-drawer-in absolute left-0 top-full z-50 mt-2 max-h-[min(20rem,calc(100dvh-11rem))] w-56 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-1.5 shadow-2xl"
             >
               <Link
                 href={isAdmin ? "/admin" : "/profile"}
@@ -328,8 +328,8 @@ function FloatingChatCard({
 
       {/* Action notice bar */}
       {actionNotice ? (
-        <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-foreground">
-          <span>{actionNotice}</span>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-foreground">
+          <span className="min-w-0 break-words">{actionNotice}</span>
           <button
             type="button"
             onClick={() => setActionNotice(null)}
@@ -344,7 +344,7 @@ function FloatingChatCard({
       {/* Message Stream */}
       <div
         ref={scrollRef}
-        className="flex h-[270px] flex-col gap-2.5 overflow-y-auto bg-background/40 px-3 py-3"
+        className="flex h-[270px] min-h-[5rem] flex-col gap-2.5 overflow-y-auto overscroll-contain bg-background/40 px-3 py-3"
       >
         {thread.messages.length === 0 ? (
           <p className="my-auto text-center text-xs text-muted-foreground">
@@ -406,11 +406,14 @@ function FloatingChatCard({
       {!isAdmin &&
       thread.messages.length > 0 &&
       thread.messages[thread.messages.length - 1]?.senderRole === "user" ? (
-        <div className="border-t bg-muted/30 px-3 py-2.5 text-center text-[11px] font-medium text-muted-foreground">
+        <div className="shrink-0 border-t bg-muted/30 px-3 py-2.5 text-center text-[11px] font-medium text-muted-foreground">
           Message sent. Please wait for an Admin reply before sending another message.
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t bg-card px-2.5 py-2">
+        <form
+          onSubmit={handleSubmit}
+          className="flex shrink-0 items-center gap-2 border-t bg-card px-2.5 py-2"
+        >
           <input
             type="text"
             value={draft}

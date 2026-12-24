@@ -4,14 +4,14 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Page & module/tab enter: crisp, fast settle */
+/* Page & module/tab enter: crisp, fast settle (no forwards fill so no containing block lingers) */
 .sq-page-enter {
-  animation: sq-page-in 220ms var(--ease-out) both;
+  animation: sq-page-in 220ms var(--ease-out);
 }
 
 /* Scroll-triggered reveal for cards and sections (pure CSS, hydration-safe) */
 .sq-reveal {
-  animation: sq-rise 280ms var(--ease-out) both;
+  animation: sq-rise 280ms var(--ease-out) backwards;
   animation-delay: calc(min(var(--sq-index, 0), 6) * 35ms);
 }
 
@@ -25,13 +25,13 @@ html {
 
 /* Collapsible drawer / dropdown / popover reveal */
 .sq-drawer-in {
-  animation: sq-drawer-in 160ms var(--ease-out) both;
+  animation: sq-drawer-in 160ms var(--ease-out);
   transform-origin: top center;
 }
 
 /* Quick tactile pop when selecting chips/tabs */
 .sq-chip-active {
-  animation: sq-chip-pop 200ms var(--ease-out) both;
+  animation: sq-chip-pop 200ms var(--ease-out);
 }
 
 /* Subtle top scroll progress bar (transform updated directly on element, zero root recalc) */
@@ -42,7 +42,7 @@ html {
 
 /* Staggered children (cards, list rows) */
 .sq-stagger > * {
-  animation: sq-rise 280ms var(--ease-out) both;
+  animation: sq-rise 280ms var(--ease-out) backwards;
 }
 .sq-stagger > *:nth-child(1) { animation-delay: 0ms; }
 .sq-stagger > *:nth-child(2) { animation-delay: 35ms; }
@@ -141,7 +141,7 @@ html {
 
 /* Native <dialog> open animation (starts from 0.96, never 0) */
 dialog[open] {
-  animation: sq-pop 200ms var(--ease-out) both;
+  animation: sq-pop 200ms var(--ease-out);
 }
 dialog[open]::backdrop {
   animation: sq-fade 160ms ease both;
@@ -154,27 +154,27 @@ dialog[open]::backdrop {
 
 @keyframes sq-page-in {
   from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes sq-drawer-in {
   from { opacity: 0; transform: translateY(-4px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes sq-chip-pop {
   0% { transform: scale(0.95); }
-  100% { transform: scale(1); }
+  100% { transform: none; }
 }
 @keyframes sq-scroll-rise {
   from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes sq-rise {
   from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes sq-pop {
   from { opacity: 0; transform: translateY(6px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes sq-fade {
   from { opacity: 0; }
