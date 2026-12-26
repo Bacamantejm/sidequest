@@ -184,28 +184,32 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {snapshot.balance}
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Ready to spend</p>
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">Ready to spend</p>
         </Card>
         <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">On Hold</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-600 sm:text-3xl">
             {snapshot.inEscrow}
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Reserved for open quests</p>
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+            Reserved for open quests
+          </p>
         </Card>
         <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">Lifetime Earned</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-success sm:text-3xl">
             +{snapshot.lifetimeEarned}
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">All-time rewards</p>
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">All-time rewards</p>
         </Card>
         <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">Lifetime Spent</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {snapshot.lifetimeSpent}
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Bounties, tips &amp; boosts</p>
+          <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+            Bounties, tips &amp; boosts
+          </p>
         </Card>
       </div>
 
@@ -304,8 +308,8 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
         <Card className="lg:col-span-6">
           <CardHeader className="border-b pb-4">
             <CardTitle>Tip &amp; Treat Shop</CardTitle>
-            <CardDescription>
-              Thank a peer with 100% pass-through tips or spend credits on boosts &amp; perks.
+            <CardDescription className="hidden sm:block">
+              Send tips to helpers or grab quick quest perks.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5 pt-5">

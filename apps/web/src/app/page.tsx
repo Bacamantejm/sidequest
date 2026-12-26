@@ -41,8 +41,8 @@ export default async function HomePage() {
       <section className="relative overflow-hidden border-b pb-7 pt-1 sm:pb-10 sm:pt-2 md:pb-12 md:pt-4">
         <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8 lg:gap-10">
           {/* Left Column */}
-          <div className="flex flex-col items-start gap-3.5 sm:gap-4 md:col-span-6">
-            <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
+          <div className="flex flex-col items-start gap-3 sm:gap-4 md:col-span-6">
+            <span className="hidden items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground sm:inline-flex">
               Campus &amp; Community Micro-Quests
             </span>
 
@@ -52,7 +52,7 @@ export default async function HomePage() {
               <span className="block text-primary">SideQuests</span>
             </h1>
 
-            <p className="text-sm font-semibold text-foreground sm:text-base">
+            <p className="text-xs font-semibold text-muted-foreground sm:text-base sm:text-foreground">
               Campus Verified{" "}
               <span className="text-success">• Safe Talk &amp; Treat Jar</span>
             </p>
@@ -223,38 +223,75 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Realistic 3-step User Workflow Strip (swipeable single row on mobile, 3-col grid on sm+) */}
+      {/* 3-step Workflow Strip: smooth continuous marquee on mobile, clean 3-col grid on sm+ */}
       {!isAdmin ? (
-        <section
-          aria-label="How SideQuest works"
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0"
-        >
-          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-              01 • Post or Pick
-            </p>
-            <p className="mt-1 text-sm font-bold text-foreground">Share a Task or Skill Swap</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Offer Treat Jar Credits, cash handoff, or peer skill swaps in under a minute.
-            </p>
+        <section aria-label="How SideQuest works">
+          {/* Mobile moving low-noise ticker */}
+          <div className="sq-marquee-wrap -mx-4 overflow-hidden py-0.5 sm:hidden">
+            <div className="sq-marquee-track gap-2.5 px-2.5">
+              {[0, 1].map((dup) => (
+                <div key={dup} className="flex shrink-0 items-center gap-2.5" aria-hidden={dup === 1}>
+                  <div className="flex items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 shadow-soft">
+                    <span className="font-mono text-xs font-bold text-primary">01</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-foreground">
+                      Post or Pick
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">
+                      Tasks &amp; skill swaps
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 shadow-soft">
+                    <span className="font-mono text-xs font-bold text-primary">02</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-foreground">
+                      Safe Talk Box
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">
+                      Live chat &amp; protected holds
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 shadow-soft">
+                    <span className="font-mono text-xs font-bold text-primary">03</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-foreground">
+                      Earn &amp; Cash Out
+                    </span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">
+                      GCash, Maya &amp; XP
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-              02 • Safe Talk Box
-            </p>
-            <p className="mt-1 text-sm font-bold text-foreground">Chat &amp; Coordinate Live</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Match with verified peers using Promise Timers and protected Treat Jar holds.
-            </p>
-          </div>
-          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
-              03 • Earn &amp; Cash Out
-            </p>
-            <p className="mt-1 text-sm font-bold text-foreground">Withdraw via GCash or Maya</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Complete quests, earn XP &amp; Happy-Helper stickers, and cash out real PHP.
-            </p>
+
+          {/* Desktop clean 3-column strip */}
+          <div className="hidden grid-cols-3 gap-3 sm:grid">
+            <div className="rounded-xl border bg-card p-4 shadow-soft">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                01 • Post or Pick
+              </p>
+              <p className="mt-1 text-sm font-bold text-foreground">Share a Task or Skill Swap</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Offer Treat Jar Credits, cash handoff, or peer skill swaps.
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-4 shadow-soft">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                02 • Safe Talk Box
+              </p>
+              <p className="mt-1 text-sm font-bold text-foreground">Chat &amp; Coordinate Live</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Match with verified peers using Promise Timers and Treat Jar holds.
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-4 shadow-soft">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
+                03 • Earn &amp; Cash Out
+              </p>
+              <p className="mt-1 text-sm font-bold text-foreground">Withdraw via GCash or Maya</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Complete quests, earn XP, and cash out directly.
+              </p>
+            </div>
           </div>
         </section>
       ) : null}

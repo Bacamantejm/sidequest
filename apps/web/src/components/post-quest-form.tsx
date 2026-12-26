@@ -179,13 +179,11 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
               onBlur={() => validateSingleField("title")}
               placeholder="e.g., Need MLBB Tank Duo for 2 Stars or Canva Slide Polish"
             />
-            <p id="hint-title" className="text-xs text-muted-foreground">
-              {errors.title ? (
-                <span className="font-medium text-destructive">{errors.title}</span>
-              ) : (
-                "5 to 100 characters. Keep it friendly and clear!"
-              )}
-            </p>
+            {errors.title ? (
+              <p id="hint-title" className="text-xs font-medium text-destructive">
+                {errors.title}
+              </p>
+            ) : null}
           </div>
 
           <fieldset className="flex flex-col gap-2">
@@ -233,13 +231,11 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
               onBlur={() => validateSingleField("description")}
               placeholder="Explain the goal, timing, and any helpful context (never share passwords or private home addresses!)."
             />
-            <p id="hint-description" className="text-xs text-muted-foreground">
-              {errors.description ? (
-                <span className="font-medium text-destructive">{errors.description}</span>
-              ) : (
-                "At least 15 characters."
-              )}
-            </p>
+            {errors.description ? (
+              <p id="hint-description" className="text-xs font-medium text-destructive">
+                {errors.description}
+              </p>
+            ) : null}
           </div>
 
           <fieldset className="flex flex-col gap-2">
@@ -334,11 +330,7 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
                 <p id="hint-reward_details" className="text-xs font-medium text-destructive">
                   {errors.reward_details}
                 </p>
-              ) : (
-                <p id="hint-reward_details" className="text-xs text-muted-foreground">
-                  Let helpers know what they get in return.
-                </p>
-              )}
+              ) : null}
             </div>
           )}
 

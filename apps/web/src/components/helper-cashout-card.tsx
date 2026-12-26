@@ -74,10 +74,10 @@ export function HelperCashoutCard() {
         <div>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Banknote className="h-5 w-5 text-emerald-600" aria-hidden="true" />
-            <span>Helper Cash-Out (Withdraw Earnings)</span>
+            <span>Cash Out</span>
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Convert earned Treat Jar Credits into real PHP (₱) via GCash, Maya, or Bank Transfer.
+          <p className="hidden text-xs text-muted-foreground sm:block">
+            Withdraw credits to GCash, Maya, or bank.
           </p>
         </div>
         <Badge variant="secondary" className="self-start text-xs">

@@ -53,7 +53,7 @@ export default async function SupportPage() {
         <h1 className="text-3xl font-bold tracking-tight">
           {isAdminRole(actor.role) ? "Support Inbox" : "Support Chat"}
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground sm:block">
           {isAdminRole(actor.role)
             ? "Reply to members or start a direct message."
             : "Message the SideQuest team for help."}

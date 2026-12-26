@@ -122,22 +122,15 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Open Quest Board</h2>
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            Filter by category, Treat Jar reward, or 15-minute micro-missions.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <p
-            className="font-mono text-xs font-semibold tabular-nums text-muted-foreground"
-            role="status"
-            aria-live="polite"
-          >
-            Showing {filteredQuests.length} {filteredQuests.length === 1 ? "quest" : "quests"}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Open Quest Board</h2>
+        <p
+          className="font-mono text-xs font-semibold tabular-nums text-muted-foreground"
+          role="status"
+          aria-live="polite"
+        >
+          {filteredQuests.length} {filteredQuests.length === 1 ? "quest" : "quests"}
+        </p>
       </div>
 
       {/* Responsive layout: collapsible sticky left filter sidebar on desktop, compact top bar on mobile/tablet */}
@@ -653,11 +646,11 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
                 style={{ "--sq-index": idx } as React.CSSProperties}
                 className="sq-reveal sq-lift group/card relative flex flex-col justify-between overflow-hidden bg-card p-4 text-center sm:px-6 sm:pb-5 sm:pt-5"
               >
-                {/* Top-right curved violet corner sweep */}
+                {/* Top-right curved corner sweep (desktop only — keeps mobile cards clean) */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 120 120"
-                  className="pointer-events-none absolute right-0 top-0 h-28 w-28 text-primary"
+                  className="pointer-events-none absolute right-0 top-0 hidden h-28 w-28 text-primary sm:block"
                 >
                   <defs>
                     <linearGradient id={`sq-corner-${idx}`} x1="0" y1="0" x2="1" y2="1">
@@ -671,12 +664,15 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
                   />
                 </svg>
 
-                {/* Top row: Category on left, Index number in curved corner */}
+                {/* Top row: Category on left, Index/Duration on right */}
                 <div className="relative z-10 flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                     {cat.shortLabel}
                   </span>
-                  <span className="font-mono text-xs font-bold tabular-nums text-primary-foreground">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-muted-foreground sm:hidden">
+                    {quest.promised_duration_minutes}m
+                  </span>
+                  <span className="hidden font-mono text-xs font-bold tabular-nums text-primary-foreground sm:inline">
                     {cardNum}
                   </span>
                 </div>

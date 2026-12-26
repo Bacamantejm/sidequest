@@ -52,7 +52,7 @@ export default async function RewardsPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1 border-b pb-5">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Treat Shop</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground sm:block">
           Quest boosts, streak freezes, avatar frames, and sticker packs.
         </p>
       </div>

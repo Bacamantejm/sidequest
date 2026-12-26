@@ -95,7 +95,7 @@ export default async function NewQuestPage() {
           <span>Back to Quest Board</span>
         </Link>
         <h1 className="text-3xl font-bold tracking-tight">Post a Quest</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground sm:block">
           Describe what you need, pick a reward, and set a timeframe.
         </p>
       </div>

@@ -28,7 +28,7 @@ export default async function WalletPage() {
         <h1 className="text-3xl font-bold tracking-tight">
           {isAdmin ? "Platform Transactions" : "Treat Jar Wallet"}
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="hidden text-sm text-muted-foreground sm:block">
           {isAdmin
             ? "All Treat Jar credit activity across SideQuest."
             : "Your credits, streaks, cash-outs, and history."}

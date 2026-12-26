@@ -129,6 +129,27 @@ html {
   animation: sq-shimmer 1.2s linear infinite;
 }
 
+/* Smooth continuous mobile marquee ticker (pauses on hover/touch, reduced-motion safe) */
+.sq-marquee-wrap {
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+}
+.sq-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: sq-marquee 20s linear infinite;
+  will-change: transform;
+}
+.sq-marquee-wrap:hover .sq-marquee-track,
+.sq-marquee-wrap:active .sq-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes sq-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
 /* Gentle ambient float for hero visuals */
 .sq-float {
   animation: sq-float 6s ease-in-out infinite;
