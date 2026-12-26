@@ -36,17 +36,17 @@ export default async function HomePage() {
   const openCount = quests.filter((q) => q.status === "open").length;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-7 sm:gap-10">
       {/* Seamless Editorial Hero blended into SideQuest's 60-30-10 palette */}
-      <section className="relative overflow-hidden border-b pb-10 pt-2 sm:pb-12 sm:pt-4">
-        <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12 lg:gap-10">
+      <section className="relative overflow-hidden border-b pb-7 pt-1 sm:pb-10 sm:pt-2 md:pb-12 md:pt-4">
+        <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 md:gap-8 lg:gap-10">
           {/* Left Column */}
-          <div className="flex flex-col items-start gap-4 md:col-span-6">
+          <div className="flex flex-col items-start gap-3.5 sm:gap-4 md:col-span-6">
             <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
               Campus &amp; Community Micro-Quests
             </span>
 
-            <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-foreground sm:text-6xl">
+            <h1 className="font-display text-[2.25rem] font-bold leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
               Unleashing
               <span className="block text-primary">Everyday</span>
               <span className="block text-primary">SideQuests</span>
@@ -57,22 +57,24 @@ export default async function HomePage() {
               <span className="text-success">• Safe Talk &amp; Treat Jar</span>
             </p>
 
-            <div className="mt-1 flex flex-wrap items-center gap-3">
+            <div className="mt-1 grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
               {isAdmin ? (
-                <Link href="/admin" tabIndex={-1}>
-                  <Button className="rounded-xl px-6 font-semibold">
-                    {userRole === "super_admin" ? "Super Admin Console" : "Admin Console"}
+                <Link href="/admin" tabIndex={-1} className="w-full sm:w-auto">
+                  <Button className="w-full rounded-xl px-5 font-semibold sm:w-auto sm:px-6">
+                    {userRole === "super_admin" ? "Admin Console" : "Admin Console"}
                   </Button>
                 </Link>
               ) : (
-                <Link href="/quests/new" tabIndex={-1}>
-                  <Button className="rounded-xl px-6 font-semibold">Post Quest</Button>
+                <Link href="/quests/new" tabIndex={-1} className="w-full sm:w-auto">
+                  <Button className="w-full rounded-xl px-5 font-semibold sm:w-auto sm:px-6">
+                    Post Quest
+                  </Button>
                 </Link>
               )}
-              <Link href="/leaderboard" tabIndex={-1}>
+              <Link href="/leaderboard" tabIndex={-1} className="w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="rounded-xl bg-card px-6 font-semibold hover:bg-muted"
+                  className="w-full rounded-xl bg-card px-5 font-semibold hover:bg-muted sm:w-auto sm:px-6"
                 >
                   Neighbor Heroes
                 </Button>
@@ -82,8 +84,36 @@ export default async function HomePage() {
             <HeroCountdown openCount={openCount} />
           </div>
 
-          {/* Right Column: Pill-Shaped Portrait Collage in SideQuest Palette */}
-          <div className="relative mx-auto flex w-full max-w-lg items-center justify-center md:col-span-6">
+          {/* Mobile Compact 3-Portrait Gallery Strip (keeps hero crisp & reveals Quest Board faster) */}
+          <div className="grid grid-cols-3 gap-2.5 md:hidden">
+            <div className="overflow-hidden rounded-2xl border-2 border-card bg-accent shadow-soft">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/hero/hero-1.jpg"
+                alt="Happy student helper"
+                className="aspect-[4/4.4] h-full w-full object-cover object-top"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border-2 border-card bg-secondary shadow-soft">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/hero/hero-2.jpg"
+                alt="Friendly campus peer"
+                className="aspect-[4/4.4] h-full w-full object-cover object-top"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border-2 border-card bg-card shadow-soft">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/hero/hero-3.jpg"
+                alt="Smiling SideQuest member"
+                className="aspect-[4/4.4] h-full w-full object-cover object-top"
+              />
+            </div>
+          </div>
+
+          {/* Desktop Pill-Shaped Portrait Collage in SideQuest Palette */}
+          <div className="relative mx-auto hidden w-full max-w-lg items-center justify-center md:col-span-6 md:flex">
             {/* Soft ambient glow blending into page canvas */}
             <div
               aria-hidden="true"
@@ -193,13 +223,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Realistic 3-step User Workflow Strip (hidden for SuperAdmin/Admin) */}
+      {/* Realistic 3-step User Workflow Strip (swipeable single row on mobile, 3-col grid on sm+) */}
       {!isAdmin ? (
         <section
           aria-label="How SideQuest works"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0"
         >
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
+          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
               01 • Post or Pick
             </p>
@@ -208,7 +238,7 @@ export default async function HomePage() {
               Offer Treat Jar Credits, cash handoff, or peer skill swaps in under a minute.
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
+          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
               02 • Safe Talk Box
             </p>
@@ -217,7 +247,7 @@ export default async function HomePage() {
               Match with verified peers using Promise Timers and protected Treat Jar holds.
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
+          <div className="min-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-4 shadow-soft sm:min-w-0">
             <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-primary">
               03 • Earn &amp; Cash Out
             </p>

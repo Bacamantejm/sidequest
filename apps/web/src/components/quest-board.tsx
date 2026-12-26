@@ -501,14 +501,14 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
             </button>
           </div>
 
-          <fieldset className="-mx-1 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <fieldset className="no-scrollbar -mx-2.5 flex min-w-0 max-w-full items-center gap-1.5 overflow-x-auto px-2.5 py-0.5">
             <legend className="visually-hidden">Quest category filters</legend>
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
               aria-pressed={selectedCategory === "all"}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                "inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                 selectedCategory === "all"
                   ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
@@ -525,7 +525,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
                   onClick={() => setSelectedCategory(cat.id)}
                   aria-pressed={active}
                   className={cn(
-                    "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors",
                     active
                       ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
@@ -651,7 +651,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
               <Card
                 key={quest.id}
                 style={{ "--sq-index": idx } as React.CSSProperties}
-                className="sq-reveal sq-lift group/card relative flex flex-col justify-between overflow-hidden bg-card px-6 pb-5 pt-5 text-center"
+                className="sq-reveal sq-lift group/card relative flex flex-col justify-between overflow-hidden bg-card p-4 text-center sm:px-6 sm:pb-5 sm:pt-5"
               >
                 {/* Top-right curved violet corner sweep */}
                 <svg
@@ -706,7 +706,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
                 <div className="relative z-10 mt-2 flex justify-center">
                   <Link
                     href={`/quests/${quest.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 font-mono text-xs font-bold tabular-nums text-primary-foreground shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 group-hover/card:shadow-glow"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 font-mono text-xs font-bold tabular-nums text-primary-foreground shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 group-hover/card:shadow-glow sm:w-auto"
                   >
                     <span>{rewardLabel}</span>
                     <span

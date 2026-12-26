@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import {
   Archive,
+  ArrowLeft,
   Bell,
   BellOff,
   CheckCircle2,
@@ -250,9 +251,12 @@ export function SupportChatClient({
           : "mx-auto w-full max-w-2xl"
       }
     >
-      {/* Left Thread List (Admins only — regular users get a clean 1-on-1 Admin Support Chat) */}
+      {/* Left Thread List (Admins only — on mobile hides when a chat or composer is active) */}
       {actorIsAdmin ? (
-      <div ref={listCardRef} className="relative">
+      <div
+        ref={listCardRef}
+        className={cn("relative", (selectedThread || startingNew) && "hidden lg:block")}
+      >
       <Card className="flex flex-col">
         <div className="flex flex-col gap-2.5 border-b p-4">
           <div className="flex items-center justify-between gap-2">
@@ -477,12 +481,23 @@ export function SupportChatClient({
       {/* Right Conversation Pane */}
       <Card
         ref={conversationRef}
-        className="flex h-[min(72dvh,640px)] min-h-[420px] min-w-0 scroll-mt-20 flex-col overflow-hidden"
+        className={cn(
+          "flex h-[calc(100dvh-15rem)] min-h-[420px] min-w-0 scroll-mt-20 flex-col overflow-hidden lg:h-[min(72dvh,640px)]",
+          actorIsAdmin && !selectedThread && !startingNew && "hidden lg:flex",
+        )}
       >
         {startingNew && actorIsAdmin ? (
-          <div className="flex flex-1 flex-col justify-between p-5">
+          <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 border-b pb-3">
+                <button
+                  type="button"
+                  onClick={() => setStartingNew(false)}
+                  aria-label="Back to chats"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
                 <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <h3 className="text-base font-bold">Start Direct Chat with User</h3>
               </div>
@@ -523,8 +538,18 @@ export function SupportChatClient({
           </div>
         ) : selectedThread ? (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b p-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b p-3.5 sm:p-4">
               <div className="flex min-w-0 items-center gap-2.5">
+                {actorIsAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(null)}
+                    aria-label="Back to chats"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden"
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
                 <UserAvatar
                   name={selectedThread.userName}
                   className="h-9 w-9 shrink-0 text-xs"

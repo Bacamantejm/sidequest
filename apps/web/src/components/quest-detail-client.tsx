@@ -501,14 +501,14 @@ export function QuestDetailClient({
       </div>
 
       {/* Mobile Promise Timer + Treat Jar Strip */}
-      <section className="grid grid-cols-2 gap-3 md:hidden" aria-label="Quest timer and reward">
-        <div className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-soft">
-          <span className="text-xs font-semibold text-muted-foreground">Promise Timer</span>
-          <span className="font-mono text-xl font-bold tabular-nums text-primary">{timerLabel}</span>
+      <section className="grid grid-cols-2 gap-2.5 md:hidden" aria-label="Quest timer and reward">
+        <div className="flex flex-col gap-0.5 rounded-2xl border bg-card p-3.5 shadow-soft">
+          <span className="text-[11px] font-semibold text-muted-foreground">Promise Timer</span>
+          <span className="font-mono text-lg font-bold tabular-nums text-primary">{timerLabel}</span>
         </div>
-        <div className="flex flex-col gap-1 rounded-2xl bg-secondary p-4 text-secondary-foreground shadow-soft">
-          <span className="text-xs font-semibold">Treat Jar</span>
-          <span className="font-mono text-xl font-bold tabular-nums">{rewardSummary}</span>
+        <div className="flex flex-col gap-0.5 rounded-2xl bg-secondary p-3.5 text-secondary-foreground shadow-soft">
+          <span className="text-[11px] font-semibold">Treat Jar</span>
+          <span className="truncate font-mono text-lg font-bold tabular-nums">{rewardSummary}</span>
         </div>
       </section>
 
@@ -665,7 +665,7 @@ export function QuestDetailClient({
                 )}
               </ul>
 
-              <form onSubmit={handleSendMessage} className="flex gap-2">
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                 <label htmlFor="safe-talk-input" className="visually-hidden">
                   Send a message in Safe Talk Box
                 </label>
@@ -680,11 +680,12 @@ export function QuestDetailClient({
                       void handleSendMessage();
                     }
                   }}
-                  placeholder="Coordinate meetup spot or ask a quick question..."
+                  placeholder="Message your quest partner..."
+                  className="min-w-0 flex-1"
                 />
-                <Button type="submit" aria-label="Send message" className="gap-1.5">
+                <Button type="submit" aria-label="Send message" className="shrink-0 gap-1.5 px-3.5 sm:px-4">
                   <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>Send</span>
+                  <span className="hidden sm:inline">Send</span>
                 </Button>
               </form>
             </CardContent>
@@ -709,7 +710,7 @@ export function QuestDetailClient({
                     placeholder="Share why you'd be a great helper for this quest..."
                   />
                   <div>
-                    <Button type="submit" size="sm">
+                    <Button type="submit" size="sm" className="w-full sm:w-auto">
                       Raise Hand to Help
                     </Button>
                   </div>

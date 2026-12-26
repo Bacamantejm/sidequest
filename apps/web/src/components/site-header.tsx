@@ -339,15 +339,15 @@ export function SiteHeader({
           scrolled && "shadow-soft",
         )}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:h-16 lg:gap-3">
           <Link
             href="/"
             className="group flex min-w-0 items-center gap-2 rounded-xl font-display text-base font-bold tracking-tight sm:gap-2.5 sm:text-lg"
           >
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110">
-              <SideQuestIcon className="h-9 w-9" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110 lg:h-9 lg:w-9">
+              <SideQuestIcon className="h-8 w-8 lg:h-9 lg:w-9" aria-hidden="true" />
             </span>
-            <span>SideQuest</span>
+            <span className="truncate">SideQuest</span>
             {!isConfigured ? (
               <Badge variant="secondary" className="ml-1 hidden font-sans lg:inline-flex">
                 Preview
@@ -414,7 +414,14 @@ export function SiteHeader({
           </nav>
 
           {/* Right-side Facebook-style cluster (Messages, Notifications, Avatar+Chevron) + Mobile controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {!userDisplayName ? (
+              <Link href="/auth/login" tabIndex={-1} className="lg:hidden">
+                <Button size="sm" variant="outline" className="h-9 rounded-full px-3.5 text-xs">
+                  Sign In
+                </Button>
+              </Link>
+            ) : null}
             <ThemeToggle />
             {!isAdmin && typeof creditsBalance === "number" ? (
               <Link
@@ -505,7 +512,7 @@ export function SiteHeader({
                 {openPanel === "messages" ? (
                   <div
                     ref={messagesPopoverRef}
-                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-[400px]"
+                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[400px]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2.5">
                       <h3 className="text-lg font-bold tracking-tight">Chats</h3>
@@ -795,7 +802,7 @@ export function SiteHeader({
 
                 {/* Notifications Popover */}
                 {openPanel === "notifications" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-96">
+                  <div className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-96">
                     <div className="flex items-center justify-between gap-2 border-b pb-2.5">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold">Notifications</h3>
@@ -1024,7 +1031,7 @@ export function SiteHeader({
                 {openPanel === "account" ? (
                   <div
                     role="menu"
-                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-60"
+                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-60"
                   >
                     <div className="border-b px-3 py-2.5">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
@@ -1112,6 +1119,12 @@ export function SiteHeader({
               onClick={() => setMenuOpen((v) => !v)}
               className="relative h-10 w-10 rounded-xl lg:hidden"
             >
+              {!menuOpen && userDisplayName && unreadThreadCount + unreadNotifCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-600 ring-2 ring-card sm:hidden"
+                />
+              ) : null}
               <Menu
                 className={cn(
                   "absolute h-5 w-5 transition-all duration-300",
@@ -1202,12 +1215,29 @@ export function SiteHeader({
                 </div>
               ) : null}
               {!isAdmin ? (
-                <Link
-                  href="/rewards"
-                  className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium hover:bg-muted"
-                >
-                  Treat Shop
-                </Link>
+                <>
+                  <Link
+                    href="/wallet"
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted"
+                  >
+                    <Wallet className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>Treat Jar Wallet</span>
+                  </Link>
+                  <Link
+                    href="/rewards"
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted"
+                  >
+                    <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>Treat Shop</span>
+                  </Link>
+                  <Link
+                    href="/support"
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted"
+                  >
+                    <MessageCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+                    <span>Support Chat</span>
+                  </Link>
+                </>
               ) : (
                 <>
                   <Link
@@ -1247,12 +1277,12 @@ export function SiteHeader({
         </div>
       </header>
 
-      {/* Mobile bottom tab bar */}
+      {/* Mobile bottom tab bar (symmetrical 5-slot dock with centered primary FAB) */}
       <nav
         aria-label="Mobile primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
       >
-        <ul className="mx-auto grid max-w-md grid-cols-4 items-end px-2">
+        <ul className="mx-auto grid max-w-lg grid-cols-5 items-end px-1.5">
           <MobileTab href="/" label="Quests" icon={LayoutGrid} active={isActive(pathname, "/")} />
           {isAdmin ? (
             <MobileTab
@@ -1263,21 +1293,22 @@ export function SiteHeader({
             />
           ) : (
             <MobileTab
-              href="/leaderboard"
-              label="Heroes"
-              icon={Trophy}
-              active={isActive(pathname, "/leaderboard")}
+              href="/rewards"
+              label="Shop"
+              icon={Sparkles}
+              active={isActive(pathname, "/rewards")}
             />
           )}
-          <li className="flex justify-center">
+          <li className="flex flex-col items-center">
             {isAdmin ? (
               <Link
                 href="/admin"
                 aria-label={isSuperAdmin ? "Super Admin Console" : "Admin Console"}
                 className={cn(
-                  "-mt-5 mb-2 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow transition-transform duration-200 active:scale-90",
-                  isActive(pathname, "/admin") && "ring-4 ring-primary/20",
+                  "-mt-5 mb-2 inline-flex h-13 w-13 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow ring-4 ring-background transition-transform duration-150 active:scale-90",
+                  isActive(pathname, "/admin") && "ring-primary/25",
                 )}
+                style={{ height: "3.25rem", width: "3.25rem" }}
               >
                 <ShieldCheck className="h-6 w-6" aria-hidden="true" />
               </Link>
@@ -1286,14 +1317,30 @@ export function SiteHeader({
                 href="/quests/new"
                 aria-label="Post Quest"
                 className={cn(
-                  "-mt-5 mb-2 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow transition-transform duration-200 active:scale-90",
-                  isActive(pathname, "/quests/new") && "ring-4 ring-primary/20",
+                  "-mt-5 mb-2 inline-flex items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-glow ring-4 ring-background transition-transform duration-150 active:scale-90",
+                  isActive(pathname, "/quests/new") && "ring-primary/25",
                 )}
+                style={{ height: "3.25rem", width: "3.25rem" }}
               >
                 <PlusCircle className="h-6 w-6" aria-hidden="true" />
               </Link>
             )}
           </li>
+          {isAdmin ? (
+            <MobileTab
+              href="/support"
+              label="Inbox"
+              icon={MessageCircle}
+              active={isActive(pathname, "/support")}
+            />
+          ) : (
+            <MobileTab
+              href="/leaderboard"
+              label="Heroes"
+              icon={Trophy}
+              active={isActive(pathname, "/leaderboard")}
+            />
+          )}
           <MobileTab
             href="/profile"
             label="Profile"
@@ -1346,19 +1393,19 @@ function MobileTab({
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors active:scale-95",
+          "flex min-h-[52px] flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors active:scale-95",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >
         <span
           className={cn(
-            "inline-flex h-8 w-12 items-center justify-center rounded-full transition-all duration-300",
-            active ? "bg-primary/10" : "bg-transparent",
+            "inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors duration-200",
+            active ? "bg-primary/15" : "bg-transparent",
           )}
         >
-          <Icon className={cn("h-5 w-5 transition-transform duration-300", active && "scale-110")} aria-hidden="true" />
+          <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
         </span>
-        {label}
+        <span className="leading-none">{label}</span>
       </Link>
     </li>
   );

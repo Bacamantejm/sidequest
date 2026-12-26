@@ -70,7 +70,7 @@ export function ModalDialog({
         }
         pressedOutsideRef.current = false;
       }}
-      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-6 text-card-foreground shadow-elevated"
+      className="m-auto max-h-[90dvh] w-[min(94vw,32rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 text-card-foreground shadow-elevated sm:p-6"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-4">
@@ -81,7 +81,7 @@ export function ModalDialog({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close dialog"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold hover:bg-muted"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold hover:bg-muted"
           >
             ✕
           </button>

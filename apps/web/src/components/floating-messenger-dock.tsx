@@ -146,7 +146,7 @@ function FloatingChatCard({
   return (
     <section
       aria-label={`Chat with ${peerTitle}`}
-      className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-elevated sm:max-h-[calc(100dvh-0.75rem)] sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
+      className="pointer-events-auto flex max-h-[calc(100dvh-9.5rem)] w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-elevated sm:max-h-[calc(100dvh-0.75rem)] sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
     >
       {/* Messenger Header */}
       <div className="relative flex shrink-0 items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
@@ -476,7 +476,7 @@ export function FloatingMessengerDock({
   return (
     <div
       aria-label="Floating Messenger chats"
-      className="pointer-events-none fixed inset-x-2 bottom-20 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:bottom-0 sm:right-5 sm:flex-row sm:items-end sm:gap-3"
+      className="pointer-events-none fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:bottom-0 sm:right-5 sm:flex-row sm:items-end sm:gap-3"
     >
       {visible.map(({ win, thread }, idx) => (
         <div

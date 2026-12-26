@@ -50,22 +50,22 @@ export default async function ModerationPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-xl border bg-card px-4 py-3 shadow-soft">
-            <p className="text-xs font-semibold text-muted-foreground">Active Freezes</p>
-            <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-destructive">
+        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+          <div className="rounded-xl border bg-card px-3 py-2.5 shadow-soft sm:px-4 sm:py-3">
+            <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">Active</p>
+            <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-destructive sm:text-xl">
               {openCount}
             </p>
           </div>
-          <div className="rounded-xl border bg-card px-4 py-3 shadow-soft">
-            <p className="text-xs font-semibold text-muted-foreground">Total Tickets</p>
-            <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-amber-800">
+          <div className="rounded-xl border bg-card px-3 py-2.5 shadow-soft sm:px-4 sm:py-3">
+            <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">Total</p>
+            <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-amber-600 sm:text-xl">
               {reports.length}
             </p>
           </div>
-          <div className="rounded-xl border bg-card px-4 py-3 shadow-soft">
-            <p className="text-xs font-semibold text-muted-foreground">Resolved</p>
-            <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-success">
+          <div className="rounded-xl border bg-card px-3 py-2.5 shadow-soft sm:px-4 sm:py-3">
+            <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">Resolved</p>
+            <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-success sm:text-xl">
               {resolvedCount}
             </p>
           </div>

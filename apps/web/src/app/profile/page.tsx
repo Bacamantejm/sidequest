@@ -88,10 +88,10 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Facebook-style Clean Profile Header */}
-      <Card className="p-6">
+      {/* Clean Profile Header */}
+      <Card className="p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-3.5 sm:items-center sm:gap-4">
             <ProfileAvatar
               userId={profile.id}
               avatarUrl={profile.avatar_url}
@@ -145,16 +145,16 @@ export default async function ProfilePage() {
             </Link>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="grid grid-cols-3 gap-3 rounded-xl border bg-muted p-4 text-center">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border bg-muted p-3 text-center sm:gap-3 sm:p-4">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground">Treat Jar</p>
-                <p className="mt-1 font-mono text-lg font-bold tabular-nums text-amber-800">
+                <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">Treat Jar</p>
+                <p className="mt-1 font-mono text-base font-bold tabular-nums text-amber-600 sm:text-lg">
                   {profile.credits_balance}
                 </p>
               </div>
               <div className="border-x">
-                <p className="text-xs font-semibold text-muted-foreground">Level</p>
-                <p className="mt-1 font-mono text-lg font-bold tabular-nums">
+                <p className="text-[11px] font-semibold text-muted-foreground sm:text-xs">Level</p>
+                <p className="mt-1 font-mono text-base font-bold tabular-nums sm:text-lg">
                   Lv. {progress.level}
                 </p>
               </div>

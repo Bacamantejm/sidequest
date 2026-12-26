@@ -141,7 +141,7 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
         <CardHeader className="flex flex-col gap-3 border-b">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <CardTitle>All Transactions</CardTitle>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {(["all", "earned", "spent", "escrow"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -149,7 +149,7 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
                   onClick={() => setFilter(tab)}
                   aria-pressed={filter === tab}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-semibold capitalize transition-colors",
+                    "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold capitalize transition-colors",
                     filter === tab
                       ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",

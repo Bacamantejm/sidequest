@@ -94,7 +94,7 @@ export default async function RootLayout({
         />
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-12 sm:px-6 sm:py-8 md:pb-10"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-8 lg:pb-10"
         >
           {isPendingApproval ? (
             <div

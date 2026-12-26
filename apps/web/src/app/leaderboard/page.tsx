@@ -41,22 +41,22 @@ export default async function LeaderboardPage() {
           </p>
         </div>
 
-        <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border bg-card/80 px-2 py-3 sm:min-w-[300px]">
-          <div className="px-3">
+        <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border bg-card/80 px-1 py-2.5 sm:min-w-[300px] sm:px-2 sm:py-3">
+          <div className="px-2 sm:px-3">
             <dt className="text-[11px] font-medium text-muted-foreground">Heroes</dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+            <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-foreground sm:text-lg">
               {leaderboard.length}
             </dd>
           </div>
-          <div className="px-3">
+          <div className="px-2 sm:px-3">
             <dt className="text-[11px] font-medium text-muted-foreground">Quests</dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+            <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-foreground sm:text-lg">
               {totalQuests}
             </dd>
           </div>
-          <div className="px-3">
+          <div className="px-2 sm:px-3">
             <dt className="text-[11px] font-medium text-muted-foreground">Weekly XP</dt>
-            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-primary">
+            <dd className="mt-0.5 font-mono text-base font-bold tabular-nums text-primary sm:text-lg">
               {totalXp.toLocaleString()}
             </dd>
           </div>

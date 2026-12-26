@@ -202,8 +202,8 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
                     onClick={() => setCategory(cat.id as QuestCategoryId)}
                     className={
                       active
-                        ? "rounded-xl bg-primary px-3 py-2.5 text-left text-xs font-semibold text-primary-foreground shadow-sm"
-                        : "rounded-xl border border-input bg-card px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted"
+                        ? "flex min-h-[44px] items-center rounded-xl bg-primary px-3 py-2.5 text-left text-xs font-semibold text-primary-foreground shadow-sm"
+                        : "flex min-h-[44px] items-center rounded-xl border border-input bg-card px-3 py-2.5 text-left text-xs font-semibold text-foreground hover:bg-muted"
                     }
                   >
                     <span className="block truncate">{cat.shortLabel}</span>
@@ -245,22 +245,29 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
           <fieldset className="flex flex-col gap-2">
             <legend className="text-sm font-semibold">Reward Type (Hold-the-Treat Jar)</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => (
-                <label
-                  key={type}
-                  className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm font-medium hover:bg-muted/60"
-                >
-                  <input
-                    type="radio"
-                    name="reward_type"
-                    value={type}
-                    checked={rewardType === type}
-                    onChange={() => setRewardType(type)}
-                    className="h-4 w-4 accent-[hsl(var(--primary))]"
-                  />
-                  <span>{REWARD_TYPE_LABELS[type]}</span>
-                </label>
-              ))}
+              {(Object.keys(REWARD_TYPE_LABELS) as RewardType[]).map((type) => {
+                const selected = rewardType === type;
+                return (
+                  <label
+                    key={type}
+                    className={
+                      selected
+                        ? "flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm font-semibold text-foreground"
+                        : "flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-sm font-medium hover:bg-muted/60"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="reward_type"
+                      value={type}
+                      checked={selected}
+                      onChange={() => setRewardType(type)}
+                      className="h-4 w-4 accent-[hsl(var(--primary))]"
+                    />
+                    <span>{REWARD_TYPE_LABELS[type]}</span>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
 

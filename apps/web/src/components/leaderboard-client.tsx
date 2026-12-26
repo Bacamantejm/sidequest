@@ -305,8 +305,12 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
             aria-modal="true"
             aria-labelledby="hero-spotlight-title"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border bg-card p-5 shadow-elevated sm:rounded-2xl sm:p-6"
+            className="sq-drawer-in max-h-[88dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border bg-card p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-elevated sm:rounded-2xl sm:p-6"
           >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden"
+            />
             <div className="flex items-start justify-between gap-3 border-b pb-4">
               <div className="flex items-center gap-3.5">
                 <UserAvatar

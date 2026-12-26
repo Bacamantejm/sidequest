@@ -57,30 +57,31 @@ export function PaymongoTopUpCard() {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           {PAYMONGO_TOPUP_PACKAGES.map((pkg) => (
             <div
               key={pkg.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border bg-background/60 p-4"
+              className="flex flex-col justify-between gap-3 rounded-xl border bg-background/60 p-3 sm:p-4"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-lg font-extrabold text-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-mono text-base font-extrabold text-foreground sm:text-lg">
                     ₱{pkg.pricePhp}
                   </span>
                   {pkg.bonusCredits > 0 ? (
-                    <Badge variant="accent" className="gap-1 text-[10px]">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />+{pkg.bonusCredits} Bonus
+                    <Badge variant="accent" className="gap-0.5 px-1.5 py-0.5 text-[10px]">
+                      <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />+{pkg.bonusCredits}
                     </Badge>
                   ) : null}
                 </div>
-                <p className="mt-1 text-sm font-semibold text-primary">{pkg.label}</p>
+                <p className="mt-1 text-xs font-semibold text-primary sm:text-sm">{pkg.label}</p>
               </div>
               <Button
                 type="button"
+                size="sm"
                 onClick={() => handleCheckout(pkg.id)}
                 disabled={loadingId !== null}
-                className="w-full rounded-xl"
+                className="min-h-[40px] w-full rounded-xl sm:min-h-[44px]"
               >
                 {loadingId === pkg.id ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

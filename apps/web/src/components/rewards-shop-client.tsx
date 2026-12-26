@@ -137,15 +137,15 @@ export function RewardsShopClient({
   return (
     <div className="flex flex-col gap-8">
       {/* Category Filters + Balance */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
           {(["all", "boosts", "perks", "cosmetics"] as const).map((cat) => (
             <Button
               key={cat}
               size="sm"
               variant={category === cat ? "default" : "outline"}
               onClick={() => setCategory(cat)}
-              className="rounded-full capitalize"
+              className="shrink-0 rounded-full capitalize"
             >
               {cat === "all" ? "All Items" : cat}
             </Button>
@@ -248,7 +248,7 @@ export function RewardsShopClient({
               `Thank you for donating ${donateAmount} Credits to the Community Jar!`,
             );
           }}
-          className="flex shrink-0 items-center gap-2"
+          className="flex w-full shrink-0 items-center gap-2 sm:w-auto"
         >
           <Input
             aria-label="Donation amount"
@@ -257,10 +257,10 @@ export function RewardsShopClient({
             max={500}
             value={donateAmount}
             onChange={(e) => setDonateAmount(e.target.value)}
-            className="w-24 bg-card font-mono"
+            className="w-24 shrink-0 bg-card font-mono"
             required
           />
-          <Button type="submit" disabled={busy || !isSignedIn}>
+          <Button type="submit" disabled={busy || !isSignedIn} className="flex-1 sm:flex-none">
             Donate
           </Button>
         </form>

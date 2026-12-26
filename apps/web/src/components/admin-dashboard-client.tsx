@@ -306,7 +306,7 @@ export function AdminDashboardClient({
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
             {users.filter((u) => u.role !== "user").length}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">RBAC privileged</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">Staff accounts</p>
         </Card>
         <Card className="p-4">
           <p className="text-xs font-medium text-muted-foreground">System Status</p>
@@ -325,15 +325,15 @@ export function AdminDashboardClient({
       </div>
 
       {/* Navigation Tabs + Refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="no-scrollbar -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5">
           {(
             [
-              { id: "approvals", label: `Approval Queue (${pendingUsers.length})`, icon: UserCheck },
-              { id: "users", label: "User Directory", icon: Users },
-              { id: "payouts", label: "Cash-Out Queue", icon: Banknote },
+              { id: "approvals", label: `Approvals (${pendingUsers.length})`, icon: UserCheck },
+              { id: "users", label: "Users", icon: Users },
+              { id: "payouts", label: "Cash-Outs", icon: Banknote },
               ...(isSuperAdmin
-                ? [{ id: "settings" as const, label: "System Settings", icon: Settings }]
+                ? [{ id: "settings" as const, label: "Settings", icon: Settings }]
                 : []),
               { id: "audit", label: "Activity Log", icon: Activity },
             ] as const
@@ -343,7 +343,7 @@ export function AdminDashboardClient({
               type="button"
               onClick={() => setTab(id)}
               className={cn(
-                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors",
+                "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition-colors",
                 tab === id
                   ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                   : "border-input bg-card text-foreground hover:border-primary/40 hover:bg-muted",
@@ -359,7 +359,7 @@ export function AdminDashboardClient({
           size="sm"
           variant="outline"
           onClick={() => void refreshAll(false)}
-          className="gap-1.5 rounded-xl"
+          className="self-start gap-1.5 rounded-xl sm:self-auto"
         >
           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Sync Now</span>
@@ -940,15 +940,19 @@ export function AdminDashboardClient({
       {/* Edit User Details & Password Modal */}
       {editingUser ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setEditingUser(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
+            className="sq-drawer-in max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border bg-card p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-elevated sm:rounded-2xl sm:pb-5"
           >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden"
+            />
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold">Edit User &amp; Security</h3>
               <button
@@ -1063,15 +1067,19 @@ export function AdminDashboardClient({
       {/* Suspend Account Reason Modal */}
       {suspendTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setSuspendTarget(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
+            className="sq-drawer-in max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border bg-card p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-elevated sm:rounded-2xl sm:pb-5"
           >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden"
+            />
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Ban className="h-5 w-5 text-amber-600" aria-hidden="true" />
@@ -1191,15 +1199,19 @@ export function AdminDashboardClient({
       {/* Remove Account Reason Modal */}
       {removeTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setRemoveTarget(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
+            className="sq-drawer-in max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl border bg-card p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-elevated sm:rounded-2xl sm:pb-5"
           >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden"
+            />
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Trash2 className="h-5 w-5 text-destructive" aria-hidden="true" />

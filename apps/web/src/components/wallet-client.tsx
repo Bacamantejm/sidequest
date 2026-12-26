@@ -178,29 +178,29 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
       ) : null}
 
       {/* Balance Summary */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="p-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">Available Balance</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary sm:text-3xl">
             {snapshot.balance}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">Ready to spend</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">On Hold</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-600 sm:text-3xl">
             {snapshot.inEscrow}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">Reserved for open quests</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">Lifetime Earned</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-success sm:text-3xl">
             +{snapshot.lifetimeEarned}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">All-time rewards</p>
         </Card>
-        <Card className="p-5">
+        <Card className="p-3.5 sm:p-5">
           <p className="text-xs font-semibold text-muted-foreground">Lifetime Spent</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-foreground sm:text-3xl">
             {snapshot.lifetimeSpent}
@@ -227,21 +227,21 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-5 pt-5">
-            <div className="grid grid-cols-7 gap-2 text-center">
+            <div className="grid grid-cols-7 gap-1 text-center sm:gap-2">
               {[1, 2, 3, 4, 5, 6, 7].map((day) => {
                 const done = day <= streakDay;
                 return (
                   <div
                     key={day}
                     className={cn(
-                      "rounded-[10px] border py-2.5 font-mono text-xs font-bold tabular-nums",
+                      "rounded-[10px] border px-0.5 py-2 font-mono text-[10px] font-bold tabular-nums sm:py-2.5 sm:text-xs",
                       done
                         ? "border-primary/30 bg-primary text-primary-foreground"
                         : "bg-muted/60 text-muted-foreground",
                     )}
                   >
                     <div>D{day}</div>
-                    <div className="mt-0.5 text-[10px] font-medium">
+                    <div className="mt-0.5 text-[9px] font-medium sm:text-[10px]">
                       {day === 7 ? "+12" : "+2"}
                     </div>
                   </div>
@@ -264,10 +264,11 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <Button
                 disabled={busy || snapshot.checkedInToday}
                 onClick={() => runAction({ action: "checkin" }, "Daily check-in claimed!")}
+                className="w-full sm:w-auto"
               >
                 {snapshot.checkedInToday
                   ? "Checked In Today"
@@ -321,28 +322,30 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
               <label htmlFor="tip-user" className="text-xs font-semibold text-muted-foreground">
                 Tip a Helper (5–50 Credits)
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="tip-user"
                   placeholder="@username (e.g., kai_roamer)"
                   value={tipUsername}
                   onChange={(e) => setTipUsername(e.target.value)}
-                  className="min-w-[160px] flex-1"
+                  className="min-w-0 flex-1"
                   required
                 />
-                <Input
-                  aria-label="Tip amount"
-                  type="number"
-                  min={ECONOMY_CONFIG.MIN_TIP}
-                  max={ECONOMY_CONFIG.MAX_TIP}
-                  value={tipAmount}
-                  onChange={(e) => setTipAmount(e.target.value)}
-                  className="w-24 font-mono"
-                  required
-                />
-                <Button type="submit" disabled={busy}>
-                  Send Tip
-                </Button>
+                <div className="flex gap-2">
+                  <Input
+                    aria-label="Tip amount"
+                    type="number"
+                    min={ECONOMY_CONFIG.MIN_TIP}
+                    max={ECONOMY_CONFIG.MAX_TIP}
+                    value={tipAmount}
+                    onChange={(e) => setTipAmount(e.target.value)}
+                    className="w-24 shrink-0 font-mono"
+                    required
+                  />
+                  <Button type="submit" disabled={busy} className="flex-1 sm:flex-none">
+                    Send Tip
+                  </Button>
+                </div>
               </div>
             </form>
 
@@ -406,7 +409,7 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
         <CardHeader className="flex flex-col gap-3 border-b">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <CardTitle>Activity History</CardTitle>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {(["all", "earned", "spent", "escrow"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -414,7 +417,7 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
                   onClick={() => setFilter(tab)}
                   aria-pressed={filter === tab}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-semibold capitalize transition-colors",
+                    "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold capitalize transition-colors",
                     filter === tab
                       ? "sq-chip-active border-primary bg-primary text-primary-foreground shadow-sm"
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",

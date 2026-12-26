@@ -144,7 +144,7 @@ export function HelperCashoutCard() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-2.5 sm:col-span-2 lg:col-span-4">
+          <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 px-4 py-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between lg:col-span-4">
             <div className="text-xs text-muted-foreground">
               Net Payout:{" "}
               <span className="font-mono text-sm font-bold text-success">₱{netPhp}</span>{" "}
@@ -152,7 +152,11 @@ export function HelperCashoutCard() {
                 ({numericCredits} Cr − {feeCredits} Cr {feePercent}% fee)
               </span>
             </div>
-            <Button type="submit" disabled={submitting || numericCredits < 50} className="rounded-xl">
+            <Button
+              type="submit"
+              disabled={submitting || numericCredits < 50}
+              className="w-full rounded-xl sm:w-auto"
+            >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
