@@ -3,7 +3,6 @@ import { type LeaderboardEntry } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { DEMO_HERO_SPOTLIGHTS, DEMO_LEADERBOARD } from "@/lib/demo-data";
 import { LeaderboardClient } from "@/components/leaderboard-client";
-import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
   title: "Neighbor Heroes | SideQuest",
@@ -25,21 +24,44 @@ export default async function LeaderboardPage() {
     }
   }
 
+  const totalQuests = leaderboard.reduce((sum, e) => sum + e.weekly_quests_completed, 0);
+  const totalXp = leaderboard.reduce((sum, e) => sum + e.weekly_xp, 0);
+
   return (
-    <div className="flex flex-col gap-10">
-      {/* Editorial Header */}
-      <section className="flex flex-col gap-2 border-b pb-6">
-        <Badge variant="accent" className="self-start px-3 py-1">
-          Rolling 7-Day Ranking
-        </Badge>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Neighbor Hero of the Week
-        </h1>
-        <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
-          Top campus &amp; community helpers ranked by weekly XP, completed quests, and Happy-Helper
-          Stickers. Click any hero to see their reviews and ranking breakdown.
-        </p>
-      </section>
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-5 border-b border-border/80 pb-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="sq-pulse-dot h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+            <span>Last 7 days</span>
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Neighbor Heroes</h1>
+          <p className="text-sm text-muted-foreground">
+            Weekly rankings by XP, completed quests, and helper stickers.
+          </p>
+        </div>
+
+        <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border bg-card/80 px-2 py-3 sm:min-w-[300px]">
+          <div className="px-3">
+            <dt className="text-[11px] font-medium text-muted-foreground">Heroes</dt>
+            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+              {leaderboard.length}
+            </dd>
+          </div>
+          <div className="px-3">
+            <dt className="text-[11px] font-medium text-muted-foreground">Quests</dt>
+            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-foreground">
+              {totalQuests}
+            </dd>
+          </div>
+          <div className="px-3">
+            <dt className="text-[11px] font-medium text-muted-foreground">Weekly XP</dt>
+            <dd className="mt-0.5 font-mono text-lg font-bold tabular-nums text-primary">
+              {totalXp.toLocaleString()}
+            </dd>
+          </div>
+        </dl>
+      </header>
 
       <LeaderboardClient leaderboard={leaderboard} spotlights={spotlights} />
     </div>

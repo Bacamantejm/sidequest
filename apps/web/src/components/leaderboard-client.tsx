@@ -75,36 +75,21 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                 aria-label={`View ${hero.display_name} ranking details and reviews`}
                 className={cn(
                   "sq-reveal sq-lift group/hero relative cursor-pointer overflow-hidden p-6 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isFirst && "border-primary/35",
+                  isFirst && "border-primary/45 ring-1 ring-primary/15",
                 )}
               >
-                {isFirst ? (
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 120 120"
-                    className="pointer-events-none absolute right-0 top-0 h-24 w-24"
-                  >
-                    <defs>
-                      <linearGradient id="podium-corner-1" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#4214D1" />
-                        <stop offset="100%" stopColor="#6D4AFF" />
-                      </linearGradient>
-                    </defs>
-                    <path d="M0 0 H120 V120 C112 52 68 8 0 0 Z" fill="url(#podium-corner-1)" />
-                  </svg>
-                ) : null}
-
                 <div className="relative z-10 flex flex-col items-center gap-3">
                   <div className="flex w-full items-center justify-between gap-2">
                     <span
                       className={cn(
-                        "rounded-full px-3 py-0.5 font-mono text-xs font-bold",
+                        "inline-flex items-center gap-1 rounded-full px-3 py-0.5 font-mono text-xs font-bold",
                         isFirst
-                          ? "bg-secondary text-secondary-foreground"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-muted text-muted-foreground",
                       )}
                     >
-                      #{idx + 1} Hero
+                      {isFirst ? <Trophy className="h-3 w-3" aria-hidden="true" /> : null}
+                      #{idx + 1}
                     </span>
                     <span
                       className={cn(
@@ -154,12 +139,12 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
                   </div>
 
                   <div className="flex w-full items-center justify-between pt-1 text-xs font-semibold text-primary">
-                    <span className="inline-flex items-center gap-1 text-amber-600">
+                    <span className="inline-flex items-center gap-1 text-amber-500">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
-                      {spotlight.avgRating.toFixed(1)} ({spotlight.reviews.length} reviews)
+                      {spotlight.avgRating.toFixed(1)} ({spotlight.reviews.length})
                     </span>
-                    <span className="inline-flex items-center gap-0.5 transition-transform duration-200 group-hover/hero:translate-x-0.5">
-                      Inspect <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-0.5 transition-transform duration-150 group-hover/hero:translate-x-0.5">
+                      Profile <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>
                 </div>
@@ -172,17 +157,17 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
       {/* Full Weekly Leaderboard */}
       <Card className="overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between gap-2 border-b bg-card">
-          <div>
-            <CardTitle>Weekly Standings</CardTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Click any helper to see their ranking breakdown, badges, and peer reviews
-            </p>
-          </div>
+          <CardTitle>Weekly Standings</CardTitle>
           <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-muted-foreground">
-            Updated live
+            {leaderboard.length} ranked
           </span>
         </CardHeader>
         <CardContent className="p-0">
+          {leaderboard.length === 0 ? (
+            <div className="p-8 text-center text-sm text-muted-foreground">
+              No completed quests in the last 7 days yet.
+            </div>
+          ) : null}
           {/* Mobile & Tablet Standings Cards */}
           <div className="divide-y md:hidden">
             {leaderboard.map((entry, idx) => (
@@ -427,7 +412,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
 
                 {activeSpotlight.reviews.length === 0 ? (
                   <p className="rounded-xl border bg-muted/40 p-4 text-xs text-muted-foreground">
-                    No written reviews yet this week—check back as more quests complete!
+                    No written reviews yet this week. Check back as more quests complete.
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2.5">
