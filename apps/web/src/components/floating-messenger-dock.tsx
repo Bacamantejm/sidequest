@@ -146,7 +146,7 @@ function FloatingChatCard({
   return (
     <section
       aria-label={`Chat with ${peerTitle}`}
-      className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:max-h-[calc(100dvh-0.75rem)] sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
+      className="pointer-events-auto flex max-h-[calc(100dvh-6.5rem)] w-full flex-col overflow-hidden rounded-2xl border bg-card shadow-elevated sm:max-h-[calc(100dvh-0.75rem)] sm:w-[340px] sm:rounded-b-none sm:rounded-t-2xl sm:border-b-0"
     >
       {/* Messenger Header */}
       <div className="relative flex shrink-0 items-center justify-between gap-2 border-b bg-card px-3 py-2.5">
@@ -180,7 +180,7 @@ function FloatingChatCard({
           {menuOpen ? (
             <div
               role="menu"
-              className="sq-drawer-in absolute left-0 top-full z-50 mt-2 max-h-[min(20rem,calc(100dvh-11rem))] w-56 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-1.5 shadow-2xl"
+              className="sq-drawer-in absolute left-0 top-full z-50 mt-2 max-h-[min(20rem,calc(100dvh-11rem))] w-56 overflow-y-auto overscroll-contain rounded-2xl border bg-card p-1.5 shadow-elevated"
             >
               <Link
                 href={isAdmin ? "/admin" : "/profile"}

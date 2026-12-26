@@ -335,7 +335,7 @@ export function AdminDashboardClient({
               ...(isSuperAdmin
                 ? [{ id: "settings" as const, label: "System Settings", icon: Settings }]
                 : []),
-              { id: "audit", label: "Live Audit Log", icon: Activity },
+              { id: "audit", label: "Activity Log", icon: Activity },
             ] as const
           ).map(({ id, label, icon: Icon }) => (
             <button
@@ -891,17 +891,11 @@ export function AdminDashboardClient({
         </Card>
       ) : null}
 
-      {/* TAB 4: LIVE AUDIT LOG */}
+      {/* TAB 4: ACTIVITY LOG */}
       {tab === "audit" ? (
         <Card className="overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between border-b">
-            <div>
-              <CardTitle>Real-Time Audit Log</CardTitle>
-              <CardDescription>
-                Every administrative action tracked with actor, target, and timestamp (auto-syncs
-                every 8s).
-              </CardDescription>
-            </div>
+            <CardTitle>Activity Log</CardTitle>
             <Badge variant="secondary" className="font-mono">
               {auditLogs.length} events
             </Badge>
@@ -946,14 +940,14 @@ export function AdminDashboardClient({
       {/* Edit User Details & Password Modal */}
       {editingUser ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
           onClick={() => setEditingUser(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold">Edit User &amp; Security</h3>
@@ -988,7 +982,7 @@ export function AdminDashboardClient({
                       userId: editingUser.id,
                       newPassword: newPassword.trim(),
                     },
-                    `Updated details & force-reset password (scrypt) for @${editingUser.username}.`,
+                    `Updated details and reset password for @${editingUser.username}.`,
                   );
                   if (!pwOk) return;
                 }
@@ -1022,12 +1016,11 @@ export function AdminDashboardClient({
                 <div className="flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <label htmlFor="edit-force-pw" className="text-xs font-bold">
-                    Force Reset Password (optional)
+                    Reset Password (optional)
                   </label>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Leave blank to keep current password, or enter/generate a new 8+ char password
-                  (stored with salted scrypt hash).
+                  Leave blank to keep the current password, or enter at least 8 characters.
                 </p>
                 <div className="flex gap-2">
                   <Input
@@ -1070,14 +1063,14 @@ export function AdminDashboardClient({
       {/* Suspend Account Reason Modal */}
       {suspendTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
           onClick={() => setSuspendTarget(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
@@ -1113,7 +1106,7 @@ export function AdminDashboardClient({
                 <span className="font-bold text-foreground">
                   {suspendTarget.displayName} (@{suspendTarget.username})
                 </span>
-                . This is logged in the Audit Log and shown if they attempt to sign in.
+                . This is saved to Activity Log and shown if they try to sign in.
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {[
@@ -1198,14 +1191,14 @@ export function AdminDashboardClient({
       {/* Remove Account Reason Modal */}
       {removeTarget ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
           onClick={() => setRemoveTarget(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-2xl"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border bg-card p-5 shadow-elevated"
           >
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
@@ -1240,7 +1233,7 @@ export function AdminDashboardClient({
                 <span className="font-bold text-foreground">
                   {removeTarget.displayName} (@{removeTarget.username})
                 </span>{" "}
-                from the platform. Enter the reason for removal (recorded in the Audit Log).
+                from the platform. Enter the reason for removal.
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {[

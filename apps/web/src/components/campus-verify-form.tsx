@@ -43,7 +43,7 @@ export function CampusVerifyForm({ alreadyVerified }: { alreadyVerified: boolean
 
     const supabase = createClient();
     if (!supabase) {
-      setMessage("Connect Supabase keys to send a Campus OTP verification email.");
+      setMessage("School email verification is not available right now.");
       return;
     }
 
@@ -85,7 +85,7 @@ export function CampusVerifyForm({ alreadyVerified }: { alreadyVerified: boolean
         setMessage(error.message);
         return;
       }
-      setMessage("🎓 Campus Verified badge unlocked!");
+      setMessage("Campus Verified badge unlocked!");
       router.refresh();
     } finally {
       setLoading(false);

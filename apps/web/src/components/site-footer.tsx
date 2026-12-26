@@ -36,8 +36,8 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
             </Link>
 
             <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-              Everyday favors, skill swaps, and 15-minute campus missions—backed by peer trust and
-              in-app escrow.
+              Everyday favors, skill swaps, and 15-minute campus missions backed by peer trust and
+              protected credit holds.
             </p>
 
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -48,7 +48,7 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
                 Safe Talk Box
               </span>
               <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                Treat Jar Escrow
+                Treat Jar Protection
               </span>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
                 )}
                 <li>
                   <Link href="/wallet" className="transition-colors hover:text-primary">
-                    {isSuperAdmin ? "Platform Transactions" : "Wallet & Ledger"}
+                    {isSuperAdmin ? "Platform Transactions" : "Wallet & History"}
                   </Link>
                 </li>
                 <li>

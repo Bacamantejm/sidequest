@@ -70,7 +70,7 @@ export function ModalDialog({
         }
         pressedOutsideRef.current = false;
       }}
-      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl"
+      className="m-auto max-h-[90dvh] w-[min(92vw,32rem)] overflow-y-auto overscroll-contain rounded-2xl border bg-card p-6 text-card-foreground shadow-elevated"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-4">

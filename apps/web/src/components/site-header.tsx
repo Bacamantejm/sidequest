@@ -350,7 +350,7 @@ export function SiteHeader({
             <span>SideQuest</span>
             {!isConfigured ? (
               <Badge variant="secondary" className="ml-1 hidden font-sans lg:inline-flex">
-                Demo Mode
+                Preview
               </Badge>
             ) : null}
           </Link>
@@ -505,7 +505,7 @@ export function SiteHeader({
                 {openPanel === "messages" ? (
                   <div
                     ref={messagesPopoverRef}
-                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-[400px]"
+                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-[400px]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2.5">
                       <h3 className="text-lg font-bold tracking-tight">Chats</h3>
@@ -612,65 +612,120 @@ export function SiteHeader({
                                 <div
                                   key={st.id}
                                   className={cn(
-                                    "group relative flex items-center gap-2 rounded-xl p-2.5 transition-colors hover:bg-muted/70",
+                                    "group relative flex flex-col rounded-xl p-2.5 transition-colors hover:bg-muted/70",
                                     unread && "bg-primary/5",
                                   )}
                                 >
-                                  <button
-                                    type="button"
-                                    onClick={() => openFloatingChat(st.id)}
-                                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                                  >
-                                    <UserAvatar
-                                      name={isAdmin ? st.userName : "Admin Support"}
-                                      className="h-10 w-10 shrink-0 rounded-full text-xs"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span className="flex items-center gap-1 truncate text-xs font-bold text-foreground">
-                                          <span className="truncate">
-                                            {isAdmin ? st.userName : "SideQuest Admin Support"}
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => openFloatingChat(st.id)}
+                                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                                    >
+                                      <UserAvatar
+                                        name={isAdmin ? st.userName : "Admin Support"}
+                                        className="h-10 w-10 shrink-0 rounded-full text-xs"
+                                      />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span className="flex items-center gap-1 truncate text-xs font-bold text-foreground">
+                                            <span className="truncate">
+                                              {isAdmin ? st.userName : "SideQuest Admin Support"}
+                                            </span>
+                                            {st.muted ? (
+                                              <BellOff
+                                                className="h-3 w-3 shrink-0 text-muted-foreground"
+                                                aria-hidden="true"
+                                              />
+                                            ) : null}
                                           </span>
-                                          {st.muted ? (
-                                            <BellOff
-                                              className="h-3 w-3 shrink-0 text-muted-foreground"
-                                              aria-hidden="true"
-                                            />
+                                          {unread ? (
+                                            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
                                           ) : null}
-                                        </span>
-                                        {unread ? (
-                                          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
-                                        ) : null}
+                                        </div>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                          {last ? last.content : "Start chatting..."}
+                                        </p>
                                       </div>
-                                      <p className="truncate text-xs text-muted-foreground">
-                                        {last ? last.content : "Start chatting..."}
-                                      </p>
-                                    </div>
-                                  </button>
+                                    </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (chatMenuOpen) {
-                                        setOpenChatMenu(null);
-                                        return;
-                                      }
-                                      const rect = e.currentTarget.getBoundingClientRect();
-                                      const popRect =
-                                        messagesPopoverRef.current?.getBoundingClientRect();
-                                      if (popRect) {
-                                        const top = rect.bottom - popRect.top + 8;
-                                        const right = Math.max(8, popRect.right - rect.right);
-                                        setOpenChatMenu({ thread: st, top, right });
-                                      }
-                                    }}
-                                    aria-label={`Chat options for ${st.userName}`}
-                                    aria-expanded={chatMenuOpen}
-                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
-                                  >
-                                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenChatMenu(
+                                          chatMenuOpen ? null : { thread: st, top: 0, right: 0 },
+                                        );
+                                      }}
+                                      aria-label={`Chat options for ${st.userName}`}
+                                      aria-expanded={chatMenuOpen}
+                                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                                    >
+                                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                  </div>
+
+                                  {/* Inline row actions (no stacked floating menu over popover) */}
+                                  {chatMenuOpen ? (
+                                    <div className="mt-2 flex flex-wrap gap-1 border-t border-border/60 pt-2">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void postSupportAction(
+                                            unread ? "mark_read" : "mark_unread",
+                                            st.id,
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 text-[11px] font-medium hover:bg-muted"
+                                      >
+                                        <MailOpen className="h-3 w-3" aria-hidden="true" />
+                                        <span>{unread ? "Mark read" : "Unread"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => void postSupportAction("toggle_mute", st.id)}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 text-[11px] font-medium hover:bg-muted"
+                                      >
+                                        {st.muted ? (
+                                          <Bell className="h-3 w-3" aria-hidden="true" />
+                                        ) : (
+                                          <BellOff className="h-3 w-3" aria-hidden="true" />
+                                        )}
+                                        <span>{st.muted ? "Unmute" : "Mute"}</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void postSupportAction("toggle_archive", st.id)
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 text-[11px] font-medium hover:bg-muted"
+                                      >
+                                        <Archive className="h-3 w-3" aria-hidden="true" />
+                                        <span>{st.archived ? "Unarchive" : "Archive"}</span>
+                                      </button>
+                                      <Link
+                                        href={`/support?thread=${st.id}`}
+                                        onClick={() => {
+                                          setOpenChatMenu(null);
+                                          setOpenPanel("none");
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded-lg bg-muted/70 px-2 py-1 text-[11px] font-medium hover:bg-muted"
+                                      >
+                                        <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                                        <span>Open</span>
+                                      </Link>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          void postSupportAction("delete_thread", st.id)
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-lg bg-destructive/10 px-2 py-1 text-[11px] font-medium text-destructive hover:bg-destructive/15"
+                                      >
+                                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                        <span>Delete</span>
+                                      </button>
+                                    </div>
+                                  ) : null}
                                 </div>
                               );
                             })}
@@ -734,105 +789,13 @@ export function SiteHeader({
                       )}
                     </div>
 
-                    {/* Floating 3-dot menu anchored directly under the ... button */}
-                    {openChatMenu ? (
-                      <div
-                        role="menu"
-                        style={{ top: openChatMenu.top, right: openChatMenu.right }}
-                        className="sq-drawer-in absolute z-[70] w-60 rounded-2xl border bg-card p-1.5 shadow-2xl"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-1.5 right-3 h-3 w-3 rotate-45 border-l border-t bg-card"
-                        />
-                        {(() => {
-                          const st = openChatMenu.thread;
-                          const unread = isAdmin ? st.unreadByAdmin : st.unreadByUser;
-                          return (
-                            <>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() =>
-                                  void postSupportAction(
-                                    unread ? "mark_read" : "mark_unread",
-                                    st.id,
-                                  )
-                                }
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                              >
-                                <MailOpen className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                <span>{unread ? "Mark as read" : "Mark as unread"}</span>
-                              </button>
-                              <Link
-                                href={`/support?thread=${st.id}`}
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenChatMenu(null);
-                                  setOpenPanel("none");
-                                }}
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                              >
-                                <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                <span>Open in Support Inbox</span>
-                              </Link>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => void postSupportAction("toggle_mute", st.id)}
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                              >
-                                {st.muted ? (
-                                  <Bell className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                ) : (
-                                  <BellOff className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                )}
-                                <span>
-                                  {st.muted ? "Unmute notifications" : "Mute notifications"}
-                                </span>
-                              </button>
-                              <Link
-                                href={isAdmin ? "/admin" : "/profile"}
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenChatMenu(null);
-                                  setOpenPanel("none");
-                                }}
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                              >
-                                <UserCircle2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                <span>View profile</span>
-                              </Link>
-                              <div className="my-1 border-t" />
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => void postSupportAction("toggle_archive", st.id)}
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-muted"
-                              >
-                                <Archive className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                <span>{st.archived ? "Unarchive chat" : "Archive chat"}</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => void postSupportAction("delete_thread", st.id)}
-                                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Delete chat</span>
-                              </button>
-                            </>
-                          );
-                        })()}
-                      </div>
-                    ) : null}
+                    {/* Inline chat actions replace floating sub-menu */}
                   </div>
                 ) : null}
 
                 {/* Notifications Popover */}
                 {openPanel === "notifications" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-96">
+                  <div className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-96">
                     <div className="flex items-center justify-between gap-2 border-b pb-2.5">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold">Notifications</h3>
@@ -1061,7 +1024,7 @@ export function SiteHeader({
                 {openPanel === "account" ? (
                   <div
                     role="menu"
-                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-2xl lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-60"
+                    className="sq-drawer-in fixed inset-x-3 top-[4.25rem] z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:w-60"
                   >
                     <div className="border-b px-3 py-2.5">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>

@@ -297,7 +297,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
       {/* Hero Spotlight Modal */}
       {selected && activeSpotlight ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setSelected(null)}
         >
           <div
@@ -305,7 +305,7 @@ export function LeaderboardClient({ leaderboard, spotlights }: LeaderboardClient
             aria-modal="true"
             aria-labelledby="hero-spotlight-title"
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border bg-card p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+            className="sq-drawer-in max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border bg-card p-5 shadow-elevated sm:rounded-2xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3 border-b pb-4">
               <div className="flex items-center gap-3.5">

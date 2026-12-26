@@ -187,11 +187,11 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
           <p className="mt-1 text-[11px] text-muted-foreground">Ready to spend</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs font-semibold text-muted-foreground">In Escrow</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-800 sm:text-3xl">
+          <p className="text-xs font-semibold text-muted-foreground">On Hold</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-amber-600 sm:text-3xl">
             {snapshot.inEscrow}
           </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">Locked in open quests</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Reserved for open quests</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs font-semibold text-muted-foreground">Lifetime Earned</p>
@@ -251,7 +251,7 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
 
             <div className="flex flex-col gap-1.5">
               <div className="flex justify-between font-mono text-xs font-semibold tabular-nums">
-                <span>Weekly System Cap</span>
+                <span>Weekly Bonus Limit</span>
                 <span>
                   {snapshot.weeklyUsed} / {snapshot.weeklyCap}
                 </span>
@@ -401,14 +401,11 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
         </Card>
       </div>
 
-      {/* Transaction History Ledger */}
+      {/* Transaction History */}
       <Card className="overflow-hidden">
         <CardHeader className="flex flex-col gap-3 border-b">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle>Transaction History</CardTitle>
-              <CardDescription>Immutable ledger of every Treat Jar credit change</CardDescription>
-            </div>
+            <CardTitle>Activity History</CardTitle>
             <div className="flex flex-wrap gap-1.5">
               {(["all", "earned", "spent", "escrow"] as const).map((tab) => (
                 <button
@@ -423,7 +420,7 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
                   )}
                 >
-                  {tab}
+                  {tab === "escrow" ? "On Hold" : tab}
                 </button>
               ))}
             </div>

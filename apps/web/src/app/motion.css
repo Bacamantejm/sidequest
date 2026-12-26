@@ -63,10 +63,8 @@ html {
 @media (hover: hover) and (pointer: fine) {
   .sq-lift:hover {
     transform: translateY(-2px);
-    border-color: hsl(var(--primary) / 0.38);
-    box-shadow:
-      0 10px 24px -12px hsl(var(--primary) / 0.24),
-      0 2px 6px -2px hsl(252 30% 10% / 0.08);
+    border-color: hsl(var(--primary) / 0.35);
+    box-shadow: var(--shadow-elevated);
   }
 }
 

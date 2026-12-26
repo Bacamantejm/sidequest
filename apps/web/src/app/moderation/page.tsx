@@ -44,9 +44,9 @@ export default async function ModerationPage() {
           <Badge variant="destructive" className="self-start">
             Campus Safety Console
           </Badge>
-          <h1 className="text-3xl font-bold tracking-tight">Help-Me-Now Moderation Queue</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Safety Moderation Queue</h1>
           <p className="text-sm text-muted-foreground">
-            Disputed quests and frozen Treat Jar escrow tickets awaiting moderator review.
+            Reported quests and paused credits awaiting review.
           </p>
         </div>
 

@@ -12,8 +12,9 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        soft: "0 1px 2px hsl(233 45% 5% / 0.45), 0 8px 24px -10px hsl(233 45% 4% / 0.65)",
-        glow: "0 8px 22px -8px hsl(42 89% 64% / 0.45)",
+        soft: "var(--shadow-soft)",
+        elevated: "var(--shadow-elevated)",
+        glow: "var(--shadow-glow)",
       },
       colors: {
         success: {

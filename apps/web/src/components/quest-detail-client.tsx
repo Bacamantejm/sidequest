@@ -419,7 +419,7 @@ export function QuestDetailClient({
       setSafetyOpen(false);
       setSafetyDetails("");
       setEvidenceFile(null);
-      setFeedback("Safety report submitted. Quest and escrow frozen for moderator review.");
+      setFeedback("Safety report sent. This quest and its credits are paused for review.");
       return;
     }
 
@@ -463,11 +463,11 @@ export function QuestDetailClient({
           targetUserId: quest.poster_id,
           kind: "help_me_now",
           title: `Help-Me-Now Freeze: "${quest.title}"`,
-          body: `Safety report (${safetyReason}) logged. Moderators have frozen escrow.`,
+          body: `Safety report (${safetyReason}) logged. Moderators have paused the credits.`,
           href: `/moderation`,
         }),
       }).catch(() => {});
-      setFeedback("Safety report logged. Moderators have been notified and escrow is frozen.");
+      setFeedback("Safety report sent. Moderators have been notified and credits are paused.");
       router.refresh();
     } finally {
       setSubmittingSafety(false);
@@ -619,7 +619,7 @@ export function QuestDetailClient({
                 </Badge>
               </div>
               <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground">
-                Safety rule: Keep chats here. Never share passwords, OTPs, or private home
+                Safety rule: Keep chats here. Never share passwords, verification codes, or private home
                 addresses.
               </p>
             </CardHeader>
@@ -848,7 +848,7 @@ export function QuestDetailClient({
             <CardContent className="flex flex-col gap-3">
               <div className="flex items-center justify-between rounded-xl bg-secondary p-4 text-secondary-foreground">
                 <span className="text-xs font-semibold">
-                  {quest.reward_type === "credits" ? "Escrow Locked" : "Reward Type"}
+                  {quest.reward_type === "credits" ? "Credits Held" : "Reward Type"}
                 </span>
                 <span className="font-mono text-lg font-bold tabular-nums">{rewardSummary}</span>
               </div>
@@ -883,8 +883,8 @@ export function QuestDetailClient({
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <p className="text-xs text-foreground/80">
-                Feel unsafe or spotted a rule violation? Freeze this quest immediately to lock
-                escrow and alert moderators.
+                Feel unsafe or spotted a rule violation? Freeze this quest to pause credits and
+                alert moderators.
               </p>
               <Button
                 variant="destructive"

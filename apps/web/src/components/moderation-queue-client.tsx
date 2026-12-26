@@ -40,7 +40,7 @@ export function ModerationQueueClient({
             : r,
         ),
       );
-      setStatusMessage(`Report updated (${resolution}) in demo mode.`);
+      setStatusMessage("Safety report updated.");
       return;
     }
 
@@ -125,7 +125,7 @@ export function ModerationQueueClient({
                 <div className="flex flex-col justify-between gap-3 rounded-xl bg-muted p-4 lg:col-span-5">
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor={`notes-${report.id}`} className="text-xs font-semibold">
-                      Escrow &amp; Moderator Notes
+                      Credit Hold &amp; Moderator Notes
                     </label>
                     <Input
                       id={`notes-${report.id}`}
@@ -150,7 +150,7 @@ export function ModerationQueueClient({
                       onClick={() => handleResolve(report.id, "release")}
                       className="w-full"
                     >
-                      Release Escrow to Helper
+                      Release Credits to Helper
                     </Button>
                     <Button
                       size="sm"

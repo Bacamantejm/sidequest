@@ -706,7 +706,7 @@ export function QuestBoard({ initialQuests, isAdmin = false }: QuestBoardProps) 
                 <div className="relative z-10 mt-2 flex justify-center">
                   <Link
                     href={`/quests/${quest.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#4214D1] to-[#6D4AFF] px-5 py-2.5 font-mono text-xs font-bold tabular-nums text-white shadow-sm transition-all duration-200 group-hover/card:px-6 group-hover/card:shadow-glow"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 font-mono text-xs font-bold tabular-nums text-primary-foreground shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:bg-primary/90 group-hover/card:shadow-glow"
                   >
                     <span>{rewardLabel}</span>
                     <span

@@ -51,12 +51,12 @@ export default async function SupportPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 border-b pb-5">
         <h1 className="text-3xl font-bold tracking-tight">
-          {isAdminRole(actor.role) ? "Admin Support Inbox" : "Admin Support Chat"}
+          {isAdminRole(actor.role) ? "Support Inbox" : "Support Chat"}
         </h1>
         <p className="text-sm text-muted-foreground">
           {isAdminRole(actor.role)
-            ? "View every user's messages (even unread ones), reply in real time, or start a direct chat with any user."
-            : "Chat directly with SideQuest Admins and Super Admin."}
+            ? "Reply to members or start a direct message."
+            : "Message the SideQuest team for help."}
         </p>
       </div>
 

@@ -26,12 +26,12 @@ export default async function WalletPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1 border-b pb-5">
         <h1 className="text-3xl font-bold tracking-tight">
-          {isAdmin ? "Platform Transaction History" : "Treat Jar Wallet"}
+          {isAdmin ? "Platform Transactions" : "Treat Jar Wallet"}
         </h1>
         <p className="text-sm text-muted-foreground">
           {isAdmin
-            ? "Clear, platform-wide Treat Jar credit ledger across all users."
-            : "Track your available credits, daily check-in streak, tips, and full transaction ledger."}
+            ? "All Treat Jar credit activity across SideQuest."
+            : "Your credits, streaks, cash-outs, and history."}
         </p>
       </div>
 

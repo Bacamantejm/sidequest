@@ -26,13 +26,13 @@ export function PaymongoTopUpCard() {
       } | null;
 
       if (!res.ok || !data?.checkoutUrl) {
-        setError(data?.error || "Unable to start PayMongo checkout.");
+        setError(data?.error || "Could not start checkout. Please try again.");
         return;
       }
 
       window.location.assign(data.checkoutUrl);
     } catch {
-      setError("Network error while connecting to PayMongo.");
+      setError("Connection problem. Please try again.");
     } finally {
       setLoadingId(null);
     }
@@ -44,11 +44,9 @@ export function PaymongoTopUpCard() {
         <div>
           <CardTitle className="flex items-center gap-2 text-lg">
             <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" />
-            <span>Top Up Treat Jar Credits (Real Money)</span>
+            <span>Top Up Credits</span>
           </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Pay securely via GCash, Maya, GrabPay, or Credit/Debit Card powered by PayMongo.
-          </p>
+          <p className="text-xs text-muted-foreground">GCash, Maya, GrabPay, or card.</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {["GCash", "Maya", "GrabPay", "Cards"].map((method) => (

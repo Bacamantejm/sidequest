@@ -39,9 +39,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "SideQuest — Peer-to-Peer Skill Sharing & Micro-Quests",
+  title: "SideQuest | Peer-to-Peer Skill Sharing & Micro-Quests",
   description:
-    "Post or accept everyday favors, Mobile Legends duos, 15-minute micro-jobs, and skill swaps with Safe Talk Box and Hold-the-Treat Jar escrow.",
+    "Post or accept everyday favors, Mobile Legends duos, 15-minute micro-jobs, and skill swaps with Safe Talk Box and Hold-the-Treat Jar protection.",
 };
 
 export default async function RootLayout({

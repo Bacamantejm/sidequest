@@ -214,7 +214,7 @@ export default async function HomePage() {
             </p>
             <p className="mt-1 text-sm font-bold text-foreground">Chat &amp; Coordinate Live</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Match with verified campus peers with Promise Timers and Escrow protection.
+              Match with verified peers using Promise Timers and protected Treat Jar holds.
             </p>
           </div>
           <div className="rounded-xl border bg-card p-4 shadow-xs">

@@ -267,7 +267,7 @@ export function PostQuestForm({ canPostCampusOnly = false }: { canPostCampusOnly
           {rewardType === "credits" ? (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="field-reward_credits" className="text-sm font-semibold">
-                Treat Jar Credits (held in escrow until completion)
+                Treat Jar Credits (held safely until completed)
               </label>
               <Input
                 id="field-reward_credits"

@@ -94,10 +94,9 @@ export default async function NewQuestPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Quest Board</span>
         </Link>
-        <h1 className="text-3xl font-bold tracking-tight">Post a New SideQuest</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Post a Quest</h1>
         <p className="text-sm text-muted-foreground">
-          Pick a category, choose how to thank your helper (Skill Swap, Treat Jar Credits, Cash
-          Handoff, or Free Favor), and set a Promise Timer.
+          Describe what you need, pick a reward, and set a timeframe.
         </p>
       </div>
       <PostQuestForm canPostCampusOnly={canPostCampusOnly} />

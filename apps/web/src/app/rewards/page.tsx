@@ -5,7 +5,6 @@ import { getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
 import { getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { RewardsShopClient } from "@/components/rewards-shop-client";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -51,14 +50,10 @@ export default async function RewardsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-2 border-b pb-6">
-        <Badge variant="accent" className="self-start px-3 py-1">
-          Treat Jar Rewards
-        </Badge>
+      <div className="flex flex-col gap-1 border-b pb-5">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Treat Shop</h1>
-        <p className="max-w-prose text-sm text-muted-foreground sm:text-base">
-          Spend your earned Treat Jar credits on quest boosts, streak protection, avatar frames,
-          sticker packs, or Community Jar donations.
+        <p className="text-sm text-muted-foreground">
+          Quest boosts, streak freezes, avatar frames, and sticker packs.
         </p>
       </div>
 

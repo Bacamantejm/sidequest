@@ -12,7 +12,7 @@ import {
 import { LEDGER_TYPE_LABELS, type CreditLedgerEntryType } from "@sidequest/shared";
 import type { PlatformLedgerEntry } from "@/lib/demo-wallet";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -118,7 +118,7 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="p-4">
-          <p className="text-xs font-medium text-muted-foreground">Total Ledger Events</p>
+          <p className="text-xs font-medium text-muted-foreground">Total Transactions</p>
           <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-primary">
             {entries.length}
           </p>
@@ -140,12 +140,7 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
       <Card className="overflow-hidden">
         <CardHeader className="flex flex-col gap-3 border-b">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle>All Platform Transaction History</CardTitle>
-              <CardDescription>
-                Complete immutable ledger across all users on SideQuest
-              </CardDescription>
-            </div>
+            <CardTitle>All Transactions</CardTitle>
             <div className="flex flex-wrap gap-1.5">
               {(["all", "earned", "spent", "escrow"] as const).map((tab) => (
                 <button
@@ -160,7 +155,7 @@ export function AdminTransactionsClient({ entries }: { entries: PlatformLedgerEn
                       : "border-input bg-background text-foreground hover:border-primary/40 hover:bg-muted",
                   )}
                 >
-                  {tab}
+                  {tab === "escrow" ? "On Hold" : tab}
                 </button>
               ))}
             </div>

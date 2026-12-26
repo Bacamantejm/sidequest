@@ -402,7 +402,7 @@ export function SupportChatClient({
             role="menu"
             style={{ top: openMenu.top, right: openMenu.right }}
             onClick={(e) => e.stopPropagation()}
-            className="sq-drawer-in absolute z-[70] w-56 rounded-2xl border bg-card p-1.5 shadow-2xl"
+            className="sq-drawer-in absolute z-[70] w-56 rounded-2xl border bg-card p-1.5 shadow-elevated"
           >
             <span
               aria-hidden="true"

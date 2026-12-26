@@ -27,12 +27,11 @@ export default async function AdminPage() {
       <div className="mx-auto max-w-xl py-10">
         <Card className="p-8 text-center">
           <p className="font-mono text-xs font-bold uppercase tracking-wider text-destructive">
-            403 • Access Restricted
+            Access Restricted
           </p>
           <h1 className="mt-2 text-2xl font-bold">Administrator Access Required</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Only Super Admins and Admins can access user approvals, role management, system
-            settings, and audit logs.
+            Only administrators can manage account approvals, roles, settings, and activity logs.
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <Link href="/auth/login">
@@ -58,15 +57,14 @@ export default async function AdminPage() {
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {actor.role === "super_admin" ? "Super Admin" : "Admin"}
             </Badge>
-            <span className="font-mono text-xs text-muted-foreground">RBAC Active</span>
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
-            {actor.role === "super_admin" ? "Super Admin Control Center" : "Admin Console"}
+            {actor.role === "super_admin" ? "Admin Console" : "Admin Console"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {actor.role === "super_admin"
-              ? "Approve new registrations, manage user roles & passwords, configure Maintenance Mode, and inspect real-time audit logs."
-              : "Approve new registrations, support users, and review audit logs."}
+              ? "Approve accounts, manage members, update settings, and review activity."
+              : "Approve accounts, help members, and review activity."}
           </p>
         </div>
       </div>

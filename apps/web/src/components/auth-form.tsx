@@ -289,8 +289,9 @@ export function AuthForm({
     setStatus(null);
     const supabase = createOAuthClient();
     if (!supabase) {
+      const label = provider.charAt(0).toUpperCase() + provider.slice(1);
       setStatus({
-        text: `Real ${provider} OAuth login requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local with ${provider} enabled in Supabase Auth.`,
+        text: `${label} sign-in is not available right now. Please use email and password instead.`,
         isError: true,
       });
       return;
@@ -308,11 +309,11 @@ export function AuthForm({
         },
       });
       if (error || !data?.url) {
-        setStatus({ text: error?.message || "Failed to start OAuth login.", isError: true });
+        setStatus({ text: error?.message || "Could not start sign-in. Please try again.", isError: true });
         return;
       }
 
-      // Check if Supabase returns 400 ("provider is not enabled") before navigating
+      // Check if provider is enabled before navigating
       try {
         const probe = await fetch(data.url, { method: "GET", redirect: "manual" });
         if (probe.status >= 400) {
@@ -320,7 +321,7 @@ export function AuthForm({
           setStatus({
             text:
               errJson?.msg?.includes("not enabled")
-                ? `${provider.charAt(0).toUpperCase() + provider.slice(1)} login is not enabled yet in your Supabase Dashboard (Authentication → Providers).`
+                ? `${provider.charAt(0).toUpperCase() + provider.slice(1)} sign-in is not enabled yet. Please use email and password.`
                 : errJson?.msg || `Unable to sign in with ${provider}.`,
             isError: true,
           });

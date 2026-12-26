@@ -239,8 +239,8 @@ export default async function ProfilePage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <p className="text-sm text-muted-foreground">
-                Verify a school email (.edu / .edu.ph) via 6-digit OTP to earn the Campus Verified
-                badge and unlock campus-only quests.
+                Verify your school email (.edu or .edu.ph) with a 6-digit code to unlock campus-only
+                quests.
               </p>
               <CampusVerifyForm alreadyVerified={profile.is_campus_verified} />
 
