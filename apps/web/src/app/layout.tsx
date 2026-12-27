@@ -75,7 +75,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("sq_theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}else{document.documentElement.dataset.theme="dark";}}catch(e){}})();`,
+            __html: `(function(){try{var d=document.documentElement;var t=localStorage.getItem("sq_theme");d.dataset.theme=(t==="light"||t==="dark")?t:"dark";var seen=sessionStorage.getItem("sq_site_intro_seen");var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!seen&&!reduced&&location.pathname!=="/auth/login"){d.dataset.sqIntro="1";}}catch(e){}})();`,
           }}
         />
       </head>
