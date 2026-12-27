@@ -1,12 +1,20 @@
 import { NextResponse } from "next/server";
+import { paymongoCheckoutSchema } from "@sidequest/shared";
 import { getActorFromRequest } from "@/lib/admin-auth";
 import { getTopUpPackageById } from "@/lib/paymongo";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const actor = await getActorFromRequest(request);
   if (!actor) {
-    return NextResponse.json({ error: "Please sign in to top up Treat Jar credits." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Please sign in to top up Treat Jar credits." },
+      { status: 401 },
+    );
   }
+
+  const limited = enforceRateLimit(request, "paymongo-checkout", 10, 5 * 60 * 1000, actor.id);
+  if (limited) return limited;
 
   const secretKey = process.env.PAYMONGO_SECRET_KEY;
   if (!secretKey) {
@@ -19,15 +27,22 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: Record<string, unknown>;
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const packageId = typeof body.packageId === "string" ? body.packageId : "";
-  const pkg = getTopUpPackageById(packageId);
+  const parsed = paymongoCheckoutSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid top-up package selected." },
+      { status: 400 },
+    );
+  }
+
+  const pkg = getTopUpPackageById(parsed.data.packageId);
   if (!pkg) {
     return NextResponse.json({ error: "Invalid top-up package selected." }, { status: 400 });
   }
@@ -49,7 +64,7 @@ export async function POST(request: Request) {
           send_email_receipt: true,
           show_description: true,
           show_line_items: true,
-          description: `SideQuest Treat Jar — ${pkg.label}`,
+          description: `SideQuest Treat Jar: ${pkg.label}`,
           payment_method_types: ["gcash", "paymaya", "grab_pay", "card"],
           line_items: [
             {

@@ -115,7 +115,7 @@ export default async function RootLayout({
             <PageTransition>{children}</PageTransition>
           </MaintenanceGate>
         </main>
-        <SiteFooter isSuperAdmin={isAdminRole(userRole)} />
+        <SiteFooter isSuperAdmin={isAdminRole(userRole)} isModerator={isModerator} />
       </body>
     </html>
   );

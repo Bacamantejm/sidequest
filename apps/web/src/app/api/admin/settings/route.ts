@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { adminSettingsSchema } from "@sidequest/shared";
 import { getAdminActorFromRequest } from "@/lib/admin-auth";
 import { getAuditLogsAsync, updateSystemSettingsAsync } from "@/lib/admin-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const actor = await getAdminActorFromRequest(request);
@@ -11,23 +13,25 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: Record<string, unknown>;
+  const limited = enforceRateLimit(request, "admin-settings", 20, 60 * 1000, actor.id);
+  if (limited) return limited;
+
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const settings = await updateSystemSettingsAsync(actor, {
-    maintenanceMode:
-      typeof body.maintenanceMode === "boolean" ? body.maintenanceMode : undefined,
-    maintenanceMessage:
-      typeof body.maintenanceMessage === "string" ? body.maintenanceMessage : undefined,
-    registrationEnabled:
-      typeof body.registrationEnabled === "boolean" ? body.registrationEnabled : undefined,
-    requireApproval:
-      typeof body.requireApproval === "boolean" ? body.requireApproval : undefined,
-  });
+  const parsed = adminSettingsSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid settings payload." },
+      { status: 400 },
+    );
+  }
+
+  const settings = await updateSystemSettingsAsync(actor, parsed.data);
 
   return NextResponse.json({
     settings,

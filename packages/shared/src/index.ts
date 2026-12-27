@@ -3,6 +3,7 @@ export * from "./constants/badges";
 export * from "./constants/quest";
 export * from "./constants/economy";
 export * from "./schemas/quest";
+export * from "./schemas/api";
 export * from "./types/database";
 export * from "./utils/state-machine";
 export * from "./utils/xp";

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { TREAT_SHOP_MAP, type ShopItemId } from "@sidequest/shared";
+import { walletActionSchema } from "@sidequest/shared";
 import { DEMO_USER_COOKIE, type DemoUser } from "@/lib/demo-auth";
 import { getActorFromRequest } from "@/lib/admin-auth";
 import { signDemoUserCookie } from "@/lib/demo-session";
@@ -13,6 +13,7 @@ import {
   spendDemoCredits,
   tipDemoHelper,
 } from "@/lib/demo-wallet";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 function withUpdatedCookie(res: NextResponse, user: DemoUser): NextResponse {
   if (process.env.NEXT_PUBLIC_DEMO_AUTH === "true") {
@@ -32,6 +33,10 @@ export async function GET(request: Request) {
   if (!user) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
+
+  const limited = enforceRateLimit(request, "wallet-get", 60, 60 * 1000, user.id);
+  if (limited) return limited;
+
   return NextResponse.json({ snapshot: getDemoWalletSnapshot(user) });
 }
 
@@ -41,20 +46,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  const limited = enforceRateLimit(request, "wallet-post", 30, 60 * 1000, user.id);
+  if (limited) return limited;
+
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const action = body.action;
+  const parsed = walletActionSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid wallet action." },
+      { status: 400 },
+    );
+  }
 
-  if (action === "checkin") {
+  const data = parsed.data;
+
+  if (data.action === "checkin") {
     const res = claimDemoDailyCheckin(user);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return withUpdatedCookie(
       NextResponse.json({
         awarded: res.awarded,
@@ -65,79 +79,52 @@ export async function POST(request: Request) {
     );
   }
 
-  if (action === "complete_profile") {
+  if (data.action === "complete_profile") {
     const res = claimDemoProfileBonus(user);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return withUpdatedCookie(
       NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
 
-  if (action === "refill") {
+  if (data.action === "refill") {
     const res = claimDemoCommunityRefill(user);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return withUpdatedCookie(
       NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
 
-  if (action === "spend" && typeof body.item === "string" && body.item in TREAT_SHOP_MAP) {
-    const res = spendDemoCredits(user, body.item as ShopItemId);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+  if (data.action === "spend") {
+    const res = spendDemoCredits(user, data.item);
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return withUpdatedCookie(
       NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
 
-  if (action === "equip_frame") {
-    const frameId =
-      body.frameId === null
-        ? null
-        : typeof body.frameId === "string" && body.frameId in TREAT_SHOP_MAP
-          ? (body.frameId as ShopItemId)
-          : undefined;
-    if (frameId === undefined) {
-      return NextResponse.json({ error: "Invalid frame selection." }, { status: 400 });
-    }
-    const res = equipDemoFrame(user, frameId);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+  if (data.action === "equip_frame") {
+    const res = equipDemoFrame(user, data.frameId);
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) });
   }
 
-  if (action === "donate") {
-    const res = donateDemoCommunityJar(user, Number(body.amount));
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
+  if (data.action === "donate") {
+    const res = donateDemoCommunityJar(user, data.amount);
+    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return withUpdatedCookie(
       NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
 
-  if (action === "tip") {
-    const recipient = typeof body.recipient === "string" ? body.recipient : "";
-    const amount = Number(body.amount);
-    const res = tipDemoHelper(user, recipient, amount);
-    if (res.error) {
-      return NextResponse.json({ error: res.error }, { status: 400 });
-    }
-    return withUpdatedCookie(
-      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
-      res.user,
-    );
-  }
-
-  return NextResponse.json({ error: "Unknown wallet action." }, { status: 400 });
+  const res = tipDemoHelper(user, data.recipient, data.amount);
+  if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+  return withUpdatedCookie(
+    NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+    res.user,
+  );
 }

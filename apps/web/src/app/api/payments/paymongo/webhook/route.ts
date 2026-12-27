@@ -1,5 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import {
+  paymongoWebhookPayloadSchema,
+  type CreditPaymongoTopupResult,
+} from "@sidequest/shared";
+import { getTopUpPackageById } from "@/lib/paymongo";
+import { enforceRateLimit } from "@/lib/rate-limit";
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function verifyPaymongoSignature(
   rawBody: string,
@@ -33,6 +41,9 @@ function verifyPaymongoSignature(
 }
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, "paymongo-webhook", 120, 60 * 1000);
+  if (limited) return limited;
+
   const webhookSecret = process.env.PAYMONGO_WEBHOOK_SECRET;
   if (!webhookSecret) {
     return NextResponse.json(
@@ -47,40 +58,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid PayMongo signature." }, { status: 401 });
   }
 
-  let payload: {
-    data?: {
-      id?: string;
-      attributes?: {
-        type?: string;
-        data?: {
-          id?: string;
-          attributes?: {
-            metadata?: Record<string, string>;
-          };
-        };
-      };
-    };
-  };
-
+  let rawJson: unknown;
   try {
-    payload = JSON.parse(rawBody);
+    rawJson = JSON.parse(rawBody);
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
-  const eventType = payload.data?.attributes?.type;
+  const parsed = paymongoWebhookPayloadSchema.safeParse(rawJson);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
+  }
+
+  const eventType = parsed.data.data?.attributes?.type;
   if (eventType !== "checkout_session.payment.paid") {
     return NextResponse.json({ received: true, ignored: eventType ?? "unknown" });
   }
 
-  const sessionObj = payload.data?.attributes?.data;
-  const paymentRef = sessionObj?.id ?? payload.data?.id ?? "";
+  const sessionObj = parsed.data.data?.attributes?.data;
+  const paymentRef = (sessionObj?.id ?? parsed.data.data?.id ?? "").trim();
   const metadata = sessionObj?.attributes?.metadata ?? {};
-  const userId = metadata.user_id;
-  const credits = Number.parseInt(metadata.credits ?? "0", 10);
+  const userId = (metadata.user_id ?? "").trim();
+  const packageId = (metadata.package_id ?? "").trim();
+  const pkg = packageId ? getTopUpPackageById(packageId) : undefined;
+  const credits = pkg ? pkg.credits : 0;
 
-  if (!userId || !Number.isFinite(credits) || credits <= 0) {
-    return NextResponse.json({ received: true, skipped: "missing_metadata" });
+  if (!paymentRef || !UUID_REGEX.test(userId) || credits <= 0) {
+    return NextResponse.json({ received: true, skipped: "missing_or_invalid_metadata" });
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -89,51 +93,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Supabase admin credentials missing." }, { status: 500 });
   }
 
-  const userRes = await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-    },
-  });
-  if (!userRes.ok) {
-    return NextResponse.json({ error: "Target user not found." }, { status: 404 });
-  }
-
-  const userData = (await userRes.json()) as {
-    user_metadata?: Record<string, unknown>;
-    app_metadata?: Record<string, unknown>;
-  };
-  const processedPayments = Array.isArray(userData.app_metadata?.processed_paymongo_ids)
-    ? (userData.app_metadata?.processed_paymongo_ids as string[])
-    : [];
-
-  if (paymentRef && processedPayments.includes(paymentRef)) {
-    return NextResponse.json({ received: true, duplicate: true });
-  }
-
-  const currentCredits =
-    typeof userData.user_metadata?.credits_balance === "number"
-      ? userData.user_metadata.credits_balance
-      : 100;
-
-  await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-    method: "PUT",
+  const rpcRes = await fetch(`${supabaseUrl}/rest/v1/rpc/credit_paymongo_topup`, {
+    method: "POST",
     headers: {
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      user_metadata: {
-        ...(userData.user_metadata ?? {}),
-        credits_balance: currentCredits + credits,
-      },
-      app_metadata: {
-        ...(userData.app_metadata ?? {}),
-        processed_paymongo_ids: [...processedPayments.slice(-49), paymentRef].filter(Boolean),
-      },
+      p_user_id: userId,
+      p_credits: credits,
+      p_payment_ref: paymentRef,
+      p_package_id: packageId || null,
     }),
   });
 
-  return NextResponse.json({ received: true, credited: credits, userId });
+  if (!rpcRes.ok) {
+    const errText = await rpcRes.text().catch(() => "");
+    const status = errText.includes("Target profile not found") ? 404 : 500;
+    return NextResponse.json(
+      { error: status === 404 ? "Target user not found." : "Failed to credit Treat Jar balance." },
+      { status },
+    );
+  }
+
+  const rows = (await rpcRes.json().catch(() => null)) as CreditPaymongoTopupResult[] | null;
+  const result = rows?.[0];
+  if (!result) {
+    return NextResponse.json({ error: "Unexpected response from crediting RPC." }, { status: 500 });
+  }
+
+  if (result.duplicate) {
+    return NextResponse.json({ received: true, duplicate: true, newBalance: result.new_balance });
+  }
+
+  return NextResponse.json({
+    received: true,
+    credited: credits,
+    userId,
+    newBalance: result.new_balance,
+  });
 }

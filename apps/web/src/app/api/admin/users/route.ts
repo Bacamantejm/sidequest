@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminUserActionSchema } from "@sidequest/shared";
 import { getAdminActorFromRequest } from "@/lib/admin-auth";
 import { getAuditLogs, getAuditLogsAsync } from "@/lib/admin-store";
 import { normalizeRole } from "@/lib/demo-auth";
@@ -12,6 +13,7 @@ import {
   removeDemoAccount,
   toggleSuspendDemoAccount,
 } from "@/lib/demo-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { listSupabaseAdminUsers, runSupabaseAdminUserAction } from "@/lib/supabase/admin-users";
 
@@ -21,42 +23,56 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Forbidden: Administrator access required." }, { status: 403 });
   }
 
-  let body: Record<string, unknown>;
+  const limited = enforceRateLimit(request, "admin-users", 40, 60 * 1000, actor.id);
+  if (limited) return limited;
+
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  const action = body.action;
-  const targetUserId = typeof body.userId === "string" ? body.userId : "";
-  if (!targetUserId) {
-    return NextResponse.json({ error: "Target userId is required." }, { status: 400 });
+  const parsed = adminUserActionSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Unsupported admin action." },
+      { status: 400 },
+    );
+  }
+
+  const data = parsed.data;
+  const targetUserId = data.userId;
+
+  if (data.action === "assign_role" && actor.role !== "super_admin") {
+    return NextResponse.json(
+      { error: "Forbidden: Only Super Admin can assign roles." },
+      { status: 403 },
+    );
   }
 
   if (isSupabaseConfigured()) {
     const mappedAction =
-      action === "approve"
+      data.action === "approve"
         ? "approve_user"
-        : action === "reject"
+        : data.action === "reject"
           ? "reject_user"
-          : action === "assign_role"
+          : data.action === "assign_role"
             ? "update_role"
-            : action === "update_details"
+            : data.action === "update_details"
               ? "edit_user"
-              : typeof action === "string"
-                ? action
-                : "";
+              : data.action;
     const res = await runSupabaseAdminUserAction(actor, {
       action: mappedAction,
       targetUserId,
-      role: typeof body.role === "string" ? body.role : undefined,
-      reason: typeof body.reason === "string" ? body.reason : undefined,
-      newPassword: typeof body.newPassword === "string" ? body.newPassword : undefined,
-      displayName: typeof body.displayName === "string" ? body.displayName : undefined,
-      email: typeof body.email === "string" ? body.email : undefined,
-      campusName: typeof body.campusName === "string" ? body.campusName : undefined,
-      bio: typeof body.bio === "string" ? body.bio : undefined,
+      role: data.action === "assign_role" ? data.role : undefined,
+      reason:
+        data.action === "toggle_suspend" || data.action === "remove_user" ? data.reason : undefined,
+      newPassword: data.action === "force_reset_password" ? data.newPassword : undefined,
+      displayName: data.action === "update_details" ? data.displayName : undefined,
+      email: data.action === "update_details" ? data.email : undefined,
+      campusName: data.action === "update_details" ? data.campusName ?? undefined : undefined,
+      bio: data.action === "update_details" ? data.bio ?? undefined : undefined,
     });
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({
@@ -66,70 +82,53 @@ export async function POST(request: Request) {
     });
   }
 
-  if (action === "approve") {
+  if (data.action === "approve") {
     const res = approveDemoAccount(actor, targetUserId);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "reject") {
+  if (data.action === "reject") {
     const res = rejectDemoAccount(actor, targetUserId);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "update_details") {
+  if (data.action === "update_details") {
     const res = adminUpdateDemoAccount(actor, targetUserId, {
-      displayName: typeof body.displayName === "string" ? body.displayName : undefined,
-      email: typeof body.email === "string" ? body.email : undefined,
-      campusName:
-        body.campusName === null || typeof body.campusName === "string"
-          ? body.campusName
-          : undefined,
-      bio: body.bio === null || typeof body.bio === "string" ? body.bio : undefined,
+      displayName: data.displayName,
+      email: data.email,
+      campusName: data.campusName,
+      bio: data.bio,
     });
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "assign_role") {
-    if (actor.role !== "super_admin") {
-      return NextResponse.json(
-        { error: "Forbidden: Only Super Admin can assign roles." },
-        { status: 403 },
-      );
-    }
-    const role = normalizeRole(typeof body.role === "string" ? body.role : "");
+  if (data.action === "assign_role") {
+    const role = normalizeRole(data.role);
     const res = assignDemoAccountRole(actor, targetUserId, role);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "toggle_suspend") {
-    const isSuspended = Boolean(body.isSuspended);
-    const reason = typeof body.reason === "string" ? body.reason : "";
-    const res = toggleSuspendDemoAccount(actor, targetUserId, isSuspended, reason);
+  if (data.action === "toggle_suspend") {
+    const res = toggleSuspendDemoAccount(actor, targetUserId, data.isSuspended, data.reason ?? "");
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "remove_user") {
-    const reason = typeof body.reason === "string" ? body.reason : "";
-    const res = removeDemoAccount(actor, targetUserId, reason);
+  if (data.action === "remove_user") {
+    const res = removeDemoAccount(actor, targetUserId, data.reason ?? "");
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ users: listAllDemoAccounts(), auditLogs: getAuditLogs(100) });
   }
 
-  if (action === "force_reset_password") {
-    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
-    const res = forceResetDemoPassword(actor, targetUserId, newPassword);
-    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
-    return NextResponse.json({
-      ok: true,
-      users: listAllDemoAccounts(),
-      auditLogs: await getAuditLogsAsync(100),
-    });
-  }
-
-  return NextResponse.json({ error: "Unsupported admin action." }, { status: 400 });
+  const res = forceResetDemoPassword(actor, targetUserId, data.newPassword);
+  if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+  return NextResponse.json({
+    ok: true,
+    users: listAllDemoAccounts(),
+    auditLogs: await getAuditLogsAsync(100),
+  });
 }

@@ -158,3 +158,16 @@ export interface LeaderboardEntry {
   weekly_quests_completed: number;
   stickers_count: number;
 }
+
+export interface CreditPaymongoTopupArgs {
+  p_user_id: string;
+  p_credits: number;
+  p_payment_ref: string;
+  p_package_id?: string | null;
+}
+
+export interface CreditPaymongoTopupResult {
+  credited: boolean;
+  duplicate: boolean;
+  new_balance: number;
+}

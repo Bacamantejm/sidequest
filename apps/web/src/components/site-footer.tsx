@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
 
-export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean }) {
+export function SiteFooter({
+  isSuperAdmin = false,
+  isModerator = false,
+}: {
+  isSuperAdmin?: boolean;
+  isModerator?: boolean;
+}) {
   const pathname = usePathname() ?? "/";
   if (pathname.startsWith("/auth")) return null;
 
@@ -118,17 +124,34 @@ export function SiteFooter({ isSuperAdmin = false }: { isSuperAdmin?: boolean })
 
             <div className="flex flex-col gap-2.5">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                Safety &amp; Account
+                Help &amp; Legal
               </h3>
               <ul className="flex flex-col gap-2">
-                <li>
-                  <Link href="/moderation" className="transition-colors hover:text-primary">
-                    Moderation Queue
-                  </Link>
-                </li>
+                {isModerator ? (
+                  <li>
+                    <Link href="/moderation" className="transition-colors hover:text-primary">
+                      Moderation Queue
+                    </Link>
+                  </li>
+                ) : null}
                 <li>
                   <Link href="/profile" className="transition-colors hover:text-primary">
                     Profile &amp; Pass
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/faq" className="transition-colors hover:text-primary">
+                    FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="transition-colors hover:text-primary">
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="transition-colors hover:text-primary">
+                    Privacy Policy
                   </Link>
                 </li>
               </ul>

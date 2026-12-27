@@ -53,6 +53,7 @@ export type CreditLedgerEntryType =
   | "streak_freeze"
   | "community_refill"
   | "community_donation"
+  | "topup_purchase"
   | "admin_adjustment";
 
 export interface CreditLedgerEntry {
@@ -92,6 +93,7 @@ export const LEDGER_TYPE_LABELS: Record<CreditLedgerEntryType, string> = {
   streak_freeze: "Streak Freeze",
   community_refill: "Community Refill",
   community_donation: "Community Donation",
+  topup_purchase: "Credit Top-Up",
   admin_adjustment: "Moderator Adjustment",
 };
 

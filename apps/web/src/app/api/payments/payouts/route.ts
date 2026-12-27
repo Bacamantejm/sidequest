@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { payoutRequestSchema } from "@sidequest/shared";
 import { getActorFromRequest } from "@/lib/admin-auth";
 import { isAdminRole } from "@/lib/demo-auth";
 import {
@@ -6,14 +7,18 @@ import {
   getPlatformFeePercentAsync,
   listPayoutRequestsAsync,
   reviewPayoutRequestAsync,
-  type PayoutMethod,
 } from "@/lib/payout-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const actor = await getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+
+  const limited = enforceRateLimit(request, "payouts-get", 60, 60 * 1000, actor.id);
+  if (limited) return limited;
+
   const [payouts, platformFeePercent] = await Promise.all([
     listPayoutRequestsAsync(actor),
     getPlatformFeePercentAsync(),
@@ -27,29 +32,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
 
-  let body: Record<string, unknown>;
+  const limited = enforceRateLimit(request, "payouts-post", 15, 5 * 60 * 1000, actor.id);
+  if (limited) return limited;
+
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  if (body.action === "review") {
+  const parsed = payoutRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid payout request details." },
+      { status: 400 },
+    );
+  }
+
+  if ("action" in parsed.data) {
     if (!isAdminRole(actor.role)) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
-    const payoutId = typeof body.payoutId === "string" ? body.payoutId : "";
-    const status =
-      body.status === "approved" || body.status === "paid" || body.status === "rejected"
-        ? body.status
-        : null;
-    if (!payoutId || !status) {
-      return NextResponse.json({ error: "Invalid payout review parameters." }, { status: 400 });
-    }
     const res = await reviewPayoutRequestAsync(actor, {
-      payoutId,
-      status,
-      adminNote: typeof body.adminNote === "string" ? body.adminNote : undefined,
+      payoutId: parsed.data.payoutId,
+      status: parsed.data.status,
+      adminNote: parsed.data.adminNote,
     });
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ payouts: res.payouts });
@@ -62,17 +70,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const method: PayoutMethod =
-    body.payoutMethod === "maya" || body.payoutMethod === "bank" ? body.payoutMethod : "gcash";
-  const creditsAmount = typeof body.creditsAmount === "number" ? body.creditsAmount : 0;
-  const accountName = typeof body.accountName === "string" ? body.accountName : "";
-  const accountNumber = typeof body.accountNumber === "string" ? body.accountNumber : "";
-
   const res = await createPayoutRequestAsync(actor, {
-    creditsAmount,
-    payoutMethod: method,
-    accountName,
-    accountNumber,
+    creditsAmount: parsed.data.creditsAmount,
+    payoutMethod: parsed.data.payoutMethod,
+    accountName: parsed.data.accountName,
+    accountNumber: parsed.data.accountNumber,
   });
   if (res.error) {
     return NextResponse.json({ error: res.error, payouts: res.payouts }, { status: 400 });

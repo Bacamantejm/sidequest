@@ -1,9 +1,17 @@
+import { NextResponse } from "next/server";
+
 interface Bucket {
   count: number;
   resetAt: number;
 }
 
 const buckets = new Map<string, Bucket>();
+
+export function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip") || "local";
+}
 
 export function checkRateLimit(
   key: string,
@@ -33,4 +41,21 @@ export function checkRateLimit(
 
   existing.count += 1;
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+export function enforceRateLimit(
+  request: Request,
+  bucketPrefix: string,
+  maxRequests = 30,
+  windowMs = 60 * 1000,
+  identifier?: string,
+): NextResponse | null {
+  const key = `${bucketPrefix}:${identifier ?? getClientIp(request)}`;
+  const rl = checkRateLimit(key, maxRequests, windowMs);
+  if (rl.allowed) return null;
+
+  return NextResponse.json(
+    { error: "Too many requests. Please wait a moment and try again." },
+    { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
+  );
 }

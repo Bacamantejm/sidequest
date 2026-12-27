@@ -1,24 +1,35 @@
 import { NextResponse } from "next/server";
+import { registerPendingSchema } from "@sidequest/shared";
 import { getSystemSettingsAsync, recordAuditLogAsync } from "@/lib/admin-store";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getSupabaseServiceConfig } from "@/lib/supabase/service-rest";
 
 export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, "register-pending", 10, 5 * 60 * 1000);
+  if (limited) return limited;
+
   const cfg = getSupabaseServiceConfig();
   if (!cfg) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
-  let body: { userId?: string; email?: string; displayName?: string; username?: string };
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as typeof body;
+    rawBody = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
-  const userId = typeof body.userId === "string" ? body.userId : "";
-  if (!userId) {
-    return NextResponse.json({ error: "userId is required." }, { status: 400 });
+  const parsed = registerPendingSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid registration details." },
+      { status: 400 },
+    );
   }
+
+  const body = parsed.data;
+  const userId = body.userId;
 
   const settings = await getSystemSettingsAsync();
   const nextStatus = settings.requireApproval ? "pending" : "approved";
