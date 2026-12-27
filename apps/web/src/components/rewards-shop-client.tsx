@@ -214,7 +214,7 @@ export function RewardsShopClient({
                   <div className={AVATAR_FRAME_WRAPPERS[item.id] ?? "rounded-full p-1"}>
                     <UserAvatar
                       name={userName || "SideQuest"}
-                      className="h-16 w-16 border-2 border-card text-base"
+                      className="h-16 w-16 border-2 border-card bg-card text-base text-foreground"
                     />
                   </div>
                 </div>
