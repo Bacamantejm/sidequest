@@ -549,7 +549,7 @@ export function SiteHeader({
                 {openPanel === "messages" ? (
                   <div
                     ref={messagesPopoverRef}
-                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[400px]"
+                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3.5 shadow-elevated sm:inset-x-auto sm:right-4 sm:w-[360px] lg:absolute lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-[380px]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2.5">
                       <h3 className="text-lg font-bold tracking-tight">Chats</h3>
@@ -610,7 +610,7 @@ export function SiteHeader({
                       ))}
                     </div>
 
-                    <div className="flex max-h-[min(420px,55dvh)] min-h-[240px] flex-col gap-1 overflow-y-auto pr-0.5">
+                    <div className="flex max-h-[min(380px,50dvh)] min-h-[96px] flex-col gap-1 overflow-y-auto pr-0.5">
                       {(() => {
                         const q = msgSearch.trim().toLowerCase();
                         const filteredSupport = supportThreads.filter((st) => {
@@ -839,7 +839,7 @@ export function SiteHeader({
 
                 {/* Notifications Popover */}
                 {openPanel === "notifications" ? (
-                  <div className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-96">
+                  <div className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-3 shadow-elevated sm:inset-x-auto sm:right-4 sm:w-[360px] lg:absolute lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-96">
                     <div className="flex items-center justify-between gap-2 border-b pb-2.5">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-bold">Notifications</h3>
@@ -1068,7 +1068,7 @@ export function SiteHeader({
                 {openPanel === "account" ? (
                   <div
                     role="menu"
-                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-elevated lg:absolute lg:inset-x-auto lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-60"
+                    className="sq-drawer-in fixed inset-x-3 top-[3.75rem] z-50 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-elevated sm:inset-x-auto sm:right-4 sm:w-64 lg:absolute lg:right-0 lg:top-12 lg:max-h-[calc(100dvh-5.5rem)] lg:w-60"
                   >
                     <div className="border-b px-3 py-2.5">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
