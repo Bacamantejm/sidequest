@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   TREAT_SHOP_ITEMS,
   type ShopItemCategory,
-  type ShopItemId,
   type TreatShopItem,
 } from "@sidequest/shared";
 import type { WalletSnapshot } from "@/lib/demo-wallet";
@@ -59,6 +58,14 @@ export function RewardsShopClient({
         return;
       }
       setSnapshot(data.snapshot);
+      window.dispatchEvent(
+        new CustomEvent("sq:wallet-updated", {
+          detail: {
+            balance: data.snapshot.balance,
+            equippedFrame: data.snapshot.equippedFrame,
+          },
+        }),
+      );
       setNotice({ text: successMsg, isError: false });
       router.refresh();
     } finally {

@@ -4,6 +4,8 @@ import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSystemSettingsAsync } from "@/lib/admin-store";
 import { isAdminRole } from "@/lib/demo-auth";
+import { readSupabaseWalletMeta } from "@/lib/wallet-sync";
+import { getDemoWalletSnapshot } from "@/lib/demo-wallet";
 import { MaintenanceGate } from "@/components/maintenance-gate";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -60,6 +62,9 @@ export default async function RootLayout({
   const isModerator = isAdminRole(userRole) || profile?.role === "moderator";
   const isPendingApproval = !isAdminRole(userRole) && actor?.approvalStatus === "pending";
   const systemSettings = await getSystemSettingsAsync();
+  const walletMeta = actor ? await readSupabaseWalletMeta(actor.id) : null;
+  const equippedFrame =
+    walletMeta?.equippedFrame ?? (actor ? getDemoWalletSnapshot(actor).equippedFrame : null);
 
   return (
     <html
@@ -91,6 +96,7 @@ export default async function RootLayout({
           isCampusVerified={isCampusVerified}
           isModerator={isModerator}
           userRole={userRole}
+          equippedFrame={equippedFrame}
         />
         <main
           id="main-content"

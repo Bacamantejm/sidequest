@@ -14,6 +14,7 @@ import {
   tipDemoHelper,
 } from "@/lib/demo-wallet";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getWalletSnapshotAsync, syncSupabaseWalletState } from "@/lib/wallet-sync";
 
 function withUpdatedCookie(res: NextResponse, user: DemoUser): NextResponse {
   if (process.env.NEXT_PUBLIC_DEMO_AUTH === "true") {
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   const limited = enforceRateLimit(request, "wallet-get", 60, 60 * 1000, user.id);
   if (limited) return limited;
 
-  return NextResponse.json({ snapshot: getDemoWalletSnapshot(user) });
+  return NextResponse.json({ snapshot: await getWalletSnapshotAsync(user) });
 }
 
 export async function POST(request: Request) {
@@ -69,11 +70,12 @@ export async function POST(request: Request) {
   if (data.action === "checkin") {
     const res = claimDemoDailyCheckin(user);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
     return withUpdatedCookie(
       NextResponse.json({
         awarded: res.awarded,
         streakCount: res.streakCount,
-        snapshot: getDemoWalletSnapshot(res.user),
+        snapshot: await getWalletSnapshotAsync(res.user),
       }),
       res.user,
     );
@@ -82,8 +84,9 @@ export async function POST(request: Request) {
   if (data.action === "complete_profile") {
     const res = claimDemoProfileBonus(user);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
       res.user,
     );
   }
@@ -91,8 +94,9 @@ export async function POST(request: Request) {
   if (data.action === "refill") {
     const res = claimDemoCommunityRefill(user);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
       res.user,
     );
   }
@@ -100,31 +104,50 @@ export async function POST(request: Request) {
   if (data.action === "spend") {
     const res = spendDemoCredits(user, data.item);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    const localSnap = getDemoWalletSnapshot(res.user);
+    await syncSupabaseWalletState(res.user.id, {
+      creditsBalance: res.user.creditsBalance,
+      ownedItems: localSnap.ownedItems,
+      equippedFrame: localSnap.equippedFrame,
+      streakFreezes: localSnap.streakFreezes,
+    });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
       res.user,
     );
   }
 
   if (data.action === "equip_frame") {
-    const res = equipDemoFrame(user, data.frameId);
-    if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
-    return NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) });
+    const currentSnap = await getWalletSnapshotAsync(user);
+    if (data.frameId !== null && !currentSnap.ownedItems.includes(data.frameId)) {
+      return NextResponse.json(
+        { error: "Purchase this frame first to equip it." },
+        { status: 400 },
+      );
+    }
+    equipDemoFrame(user, data.frameId);
+    await syncSupabaseWalletState(user.id, {
+      equippedFrame: data.frameId,
+      ownedItems: currentSnap.ownedItems,
+    });
+    return NextResponse.json({ snapshot: { ...currentSnap, equippedFrame: data.frameId } });
   }
 
   if (data.action === "donate") {
     const res = donateDemoCommunityJar(user, data.amount);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+    await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
       res.user,
     );
   }
 
   const res = tipDemoHelper(user, data.recipient, data.amount);
   if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
+  await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
   return withUpdatedCookie(
-    NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
+    NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
     res.user,
   );
 }

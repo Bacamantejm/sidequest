@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BADGE_DEFINITIONS, getLevelProgress, type Profile } from "@sidequest/shared";
 import { createServerSupabaseClient, getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
-import { getDemoWalletSnapshot } from "@/lib/demo-wallet";
+import { getWalletSnapshotAsync } from "@/lib/wallet-sync";
 import { AVATAR_FRAME_WRAPPERS } from "@/lib/frame-styles";
 import { CampusVerifyForm } from "@/components/campus-verify-form";
 import { ProfileAvatar } from "@/components/avatar-upload";
@@ -47,6 +47,14 @@ export default async function ProfilePage() {
   let address = "";
   let frameClass: string | undefined;
 
+  const actor = session.demoUser ?? session.supabaseActor;
+  if (actor) {
+    const wallet = await getWalletSnapshotAsync(actor);
+    if (wallet.equippedFrame) {
+      frameClass = AVATAR_FRAME_WRAPPERS[wallet.equippedFrame];
+    }
+  }
+
   if (supabase && session.userId) {
     const [{ data: userData }, { data: ub }] = await Promise.all([
       supabase.auth.getUser(),
@@ -56,10 +64,6 @@ export default async function ProfilePage() {
     if (ub) unlockedBadgeIds = ub.map((b) => b.badge_id as string);
   } else if (session.demoUser) {
     const demoUser = session.demoUser;
-    const wallet = getDemoWalletSnapshot(demoUser);
-    if (wallet.equippedFrame) {
-      frameClass = AVATAR_FRAME_WRAPPERS[wallet.equippedFrame];
-    }
     email = demoUser.email;
     phone = demoUser.phone || "";
     address = demoUser.address || "";

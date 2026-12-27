@@ -29,8 +29,10 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import type { ShopItemId } from "@sidequest/shared";
 import type { DemoChatThread, DemoNotification } from "@/lib/demo-notifications";
 import type { SupportThread } from "@/lib/support-chat-store";
+import { AVATAR_FRAME_WRAPPERS_SM } from "@/lib/frame-styles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SideQuestIcon } from "@/components/ui/sidequest-icon";
@@ -51,6 +53,7 @@ interface SiteHeaderProps {
   isCampusVerified?: boolean;
   isModerator?: boolean;
   userRole?: string | null;
+  equippedFrame?: ShopItemId | null;
 }
 
 interface NavItem {
@@ -73,9 +76,12 @@ export function SiteHeader({
   isCampusVerified,
   isModerator,
   userRole,
+  equippedFrame,
 }: SiteHeaderProps) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
+  const [liveCredits, setLiveCredits] = useState<number | null | undefined>(creditsBalance);
+  const [liveFrame, setLiveFrame] = useState<ShopItemId | null | undefined>(equippedFrame);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<"none" | "messages" | "notifications" | "account">(
     "none",
@@ -114,6 +120,26 @@ export function SiteHeader({
     router.push("/auth/login");
     router.refresh();
   };
+
+  useEffect(() => {
+    setLiveCredits(creditsBalance);
+  }, [creditsBalance]);
+
+  useEffect(() => {
+    setLiveFrame(equippedFrame);
+  }, [equippedFrame]);
+
+  useEffect(() => {
+    const onWalletUpdated = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ balance?: number; equippedFrame?: ShopItemId | null }>
+      ).detail;
+      if (typeof detail?.balance === "number") setLiveCredits(detail.balance);
+      if (detail && "equippedFrame" in detail) setLiveFrame(detail.equippedFrame ?? null);
+    };
+    window.addEventListener("sq:wallet-updated", onWalletUpdated);
+    return () => window.removeEventListener("sq:wallet-updated", onWalletUpdated);
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -381,13 +407,13 @@ export function SiteHeader({
               );
             })}
 
-            {!isAdmin && typeof creditsBalance === "number" ? (
+            {!isAdmin && typeof liveCredits === "number" ? (
               <Link href="/wallet" title="Open Treat Jar Wallet">
                 <Badge
                   variant="secondary"
                   className="ml-1 rounded-xl px-3 py-1.5 font-mono text-xs tabular-nums transition hover:bg-secondary/80"
                 >
-                  {creditsBalance} Credits
+                  {liveCredits} Credits
                 </Badge>
               </Link>
             ) : null}
@@ -423,14 +449,14 @@ export function SiteHeader({
               </Link>
             ) : null}
             <ThemeToggle />
-            {!isAdmin && typeof creditsBalance === "number" ? (
+            {!isAdmin && typeof liveCredits === "number" ? (
               <Link
                 href="/wallet"
                 title="Open Treat Jar Wallet"
                 className="hidden sm:inline-flex lg:hidden"
               >
                 <Badge variant="secondary" className="px-2.5 py-1 font-mono text-xs tabular-nums">
-                  {creditsBalance} Cr
+                  {liveCredits} Cr
                 </Badge>
               </Link>
             ) : null}
@@ -493,13 +519,24 @@ export function SiteHeader({
                   title={userDisplayName}
                   className="relative hidden h-10 w-10 items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
                 >
-                  <UserAvatar
-                    name={userDisplayName}
+                  <div
                     className={cn(
-                      "h-10 w-10 rounded-full border text-xs",
-                      openPanel === "account" ? "border-primary ring-2 ring-primary/20" : "border-border",
+                      "rounded-full",
+                      liveFrame ? AVATAR_FRAME_WRAPPERS_SM[liveFrame] : "",
                     )}
-                  />
+                  >
+                    <UserAvatar
+                      name={userDisplayName}
+                      className={cn(
+                        "h-10 w-10 rounded-full border bg-card text-xs text-foreground",
+                        liveFrame
+                          ? "border-card"
+                          : openPanel === "account"
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "border-border",
+                      )}
+                    />
+                  </div>
                   <span
                     aria-hidden="true"
                     className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm"
@@ -1066,9 +1103,9 @@ export function SiteHeader({
                           <Wallet className="h-4 w-4 text-amber-600" aria-hidden="true" />
                           <span>{isAdmin ? "Platform Transactions" : "Treat Jar Wallet"}</span>
                         </span>
-                        {!isAdmin && typeof creditsBalance === "number" ? (
+                        {!isAdmin && typeof liveCredits === "number" ? (
                           <span className="font-mono text-xs font-bold text-primary">
-                            {creditsBalance}
+                            {liveCredits}
                           </span>
                         ) : null}
                       </Link>
@@ -1163,8 +1200,8 @@ export function SiteHeader({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-foreground">{userDisplayName}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {!isAdmin && typeof creditsBalance === "number"
-                          ? `${creditsBalance} Credits`
+                        {!isAdmin && typeof liveCredits === "number"
+                          ? `${liveCredits} Credits`
                           : isSuperAdmin
                             ? "Super Admin"
                             : isAdmin

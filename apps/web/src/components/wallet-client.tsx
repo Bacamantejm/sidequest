@@ -69,6 +69,14 @@ export function WalletClient({ initialSnapshot }: { initialSnapshot: WalletSnaps
         return;
       }
       setSnapshot(data.snapshot);
+      window.dispatchEvent(
+        new CustomEvent("sq:wallet-updated", {
+          detail: {
+            balance: data.snapshot.balance,
+            equippedFrame: data.snapshot.equippedFrame,
+          },
+        }),
+      );
       setNotice({
         text: data.awarded ? `${successMsg} (+${data.awarded} Credits)` : successMsg,
         isError: false,

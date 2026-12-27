@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { getCurrentSession } from "@/lib/supabase/server";
 import { isAdminRole } from "@/lib/demo-auth";
-import { getDemoWalletSnapshot } from "@/lib/demo-wallet";
+import { getWalletSnapshotAsync } from "@/lib/wallet-sync";
 import { RewardsShopClient } from "@/components/rewards-shop-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,7 +46,7 @@ export default async function RewardsPage() {
   }
 
   const actor = session.demoUser ?? session.supabaseActor;
-  const snapshot = actor ? getDemoWalletSnapshot(actor) : null;
+  const snapshot = actor ? await getWalletSnapshotAsync(actor) : null;
 
   return (
     <div className="flex flex-col gap-8">

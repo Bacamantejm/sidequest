@@ -3,7 +3,8 @@ import Link from "next/link";
 import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { isAdminRole } from "@/lib/demo-auth";
-import { getAllPlatformLedgerEntries, getDemoWalletSnapshot } from "@/lib/demo-wallet";
+import { getAllPlatformLedgerEntries } from "@/lib/demo-wallet";
+import { getWalletSnapshotAsync } from "@/lib/wallet-sync";
 import { AdminTransactionsClient } from "@/components/admin-transactions-client";
 import { HelperCashoutCard } from "@/components/helper-cashout-card";
 import { PaymongoTopUpCard } from "@/components/paymongo-topup-card";
@@ -43,7 +44,7 @@ export default async function WalletPage() {
         <div className="flex flex-col gap-6">
           <PaymongoTopUpCard />
           <HelperCashoutCard />
-          <WalletClient initialSnapshot={getDemoWalletSnapshot(actor)} />
+          <WalletClient initialSnapshot={await getWalletSnapshotAsync(actor)} />
         </div>
       ) : (
         <Card className="p-8 text-center">
