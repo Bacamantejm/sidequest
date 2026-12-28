@@ -47,7 +47,7 @@ export default async function HomePage() {
               Campus &amp; Community Micro-Quests
             </span>
 
-            <h1 className="font-display text-[2.25rem] font-bold leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+            <h1 className="font-display text-[2.25rem] font-bold leading-[1.03] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl">
               Unleashing
               <span className="block text-primary">Everyday</span>
               <span className="block text-primary">SideQuests</span>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { getActorFromSupabase, getCurrentSession } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSystemSettingsAsync } from "@/lib/admin-store";
@@ -14,8 +14,8 @@ import { PageTransition, ScrollEffects } from "@/components/motion-shell";
 import "./globals.css";
 import "./motion.css";
 
-const display = Plus_Jakarta_Sans({
-  weight: ["500", "600", "700", "800"],
+const display = Space_Grotesk({
+  weight: ["500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
