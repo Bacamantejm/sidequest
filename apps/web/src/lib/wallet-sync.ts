@@ -114,8 +114,7 @@ export async function getWalletSnapshotAsync(user: DemoUser): Promise<WalletSnap
   if (!remoteMeta) return local;
 
   const mergedOwned = Array.from(new Set([...remoteMeta.ownedItems, ...local.ownedItems]));
-  const equippedFrame =
-    remoteMeta.equippedFrame !== null ? remoteMeta.equippedFrame : local.equippedFrame;
+  const equippedFrame = remoteMeta.equippedFrame;
   const streakFreezes = Math.max(remoteMeta.streakFreezes, local.streakFreezes);
 
   return {

@@ -5,6 +5,7 @@ import { signDemoUserCookie, verifyDemoUserCookie } from "@/lib/demo-session";
 import { getDemoAccountById } from "@/lib/demo-store";
 import { createDemoQuest } from "@/lib/demo-quests-store";
 import { addQuestLaunchNotification } from "@/lib/demo-notifications";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 function getDemoUserFromRequest(request: Request): DemoUser | null {
   const cookieHeader = request.headers.get("cookie") || "";
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+
+  const limited = enforceRateLimit(request, "quests-post", 15, 5 * 60 * 1000, user.id);
+  if (limited) return limited;
 
   let body: unknown;
   try {

@@ -54,6 +54,8 @@ export type CreditLedgerEntryType =
   | "community_refill"
   | "community_donation"
   | "topup_purchase"
+  | "payout_hold"
+  | "payout_refund"
   | "admin_adjustment";
 
 export interface CreditLedgerEntry {
@@ -94,6 +96,8 @@ export const LEDGER_TYPE_LABELS: Record<CreditLedgerEntryType, string> = {
   community_refill: "Community Refill",
   community_donation: "Community Donation",
   topup_purchase: "Credit Top-Up",
+  payout_hold: "Cash-Out Hold",
+  payout_refund: "Cash-Out Refund",
   admin_adjustment: "Moderator Adjustment",
 };
 

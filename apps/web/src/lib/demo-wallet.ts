@@ -209,7 +209,17 @@ export function getDemoWalletSnapshot(user: DemoUser): WalletSnapshot {
     canClaimRefill,
     ownedItems: checkin?.ownedItems ?? [],
     equippedFrame: checkin?.equippedFrame ?? null,
-    ledger: userEntries.map(({ idempotency_key: _k, ...rest }) => rest),
+    ledger: userEntries.map((entry) => ({
+      id: entry.id,
+      user_id: entry.user_id,
+      entry_type: entry.entry_type,
+      amount: entry.amount,
+      balance_after: entry.balance_after,
+      description: entry.description,
+      ref_type: entry.ref_type,
+      ref_id: entry.ref_id,
+      created_at: entry.created_at,
+    })),
   };
 }
 

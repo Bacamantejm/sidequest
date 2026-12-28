@@ -190,3 +190,51 @@ export const adminUserActionSchema = z.discriminatedUnion("action", [
       .max(128, "New password is too long."),
   }),
 ]);
+
+export const NOTIFICATION_KINDS = [
+  "quest_apply",
+  "safe_talk",
+  "help_me_now",
+  "signup_pending",
+  "safety_report",
+  "payout",
+  "system",
+] as const;
+
+const safeRelativeHrefSchema = z
+  .string()
+  .trim()
+  .max(256)
+  .refine(
+    (val) => val.startsWith("/") && !val.startsWith("//") && !val.includes("\\"),
+    "Notification link must be a safe relative path.",
+  );
+
+export const notificationActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("emit"),
+    targetUserId: z.string().trim().min(1, "targetUserId is required.").max(128),
+    kind: z.enum(NOTIFICATION_KINDS).default("quest_apply"),
+    title: z.string().trim().min(1, "Title is required.").max(160),
+    body: z.string().trim().min(1, "Message is required.").max(500),
+    href: safeRelativeHrefSchema.optional(),
+  }),
+  z.object({
+    action: z.literal("respond_approval"),
+    targetUserId: z.string().trim().min(1, "targetUserId is required.").max(128),
+    decision: z.enum(["approved", "rejected"]),
+  }),
+  z.object({
+    action: z.literal("mark_all_read"),
+  }),
+  z.object({
+    action: z.literal("mark_read"),
+    notificationId: z.string().trim().min(1, "notificationId is required.").max(128),
+  }),
+  z.object({
+    action: z.literal("respond_connect"),
+    notificationId: z.string().trim().min(1, "notificationId is required.").max(128),
+    decision: z.enum(["accepted", "declined"]),
+  }),
+]);
+

@@ -40,10 +40,30 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://sidequest-ten-khaki.vercel.app").replace(
+  /\/$/,
+  "",
+);
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "SideQuest | Peer-to-Peer Skill Sharing & Micro-Quests",
   description:
     "Post or accept everyday favors, Mobile Legends duos, 15-minute micro-jobs, and skill swaps with Safe Talk Box and Hold-the-Treat Jar protection.",
+  openGraph: {
+    type: "website",
+    siteName: "SideQuest",
+    title: "SideQuest | Peer-to-Peer Skill Sharing & Micro-Quests",
+    description:
+      "Post or accept everyday favors, game duos, 15-minute tasks, and skill swaps with Safe Talk Box and Treat Jar protection.",
+    url: appUrl,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SideQuest | Peer-to-Peer Skill Sharing & Micro-Quests",
+    description:
+      "Everyday favors, game duos, 15-minute tasks, and skill swaps backed by peer trust.",
+  },
 };
 
 export default async function RootLayout({

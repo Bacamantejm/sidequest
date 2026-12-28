@@ -171,3 +171,17 @@ export interface CreditPaymongoTopupResult {
   duplicate: boolean;
   new_balance: number;
 }
+
+export interface AtomicWalletBalanceResult {
+  ok: boolean;
+  duplicate: boolean;
+  new_balance: number;
+  error_message: string | null;
+}
+
+export interface AtomicPayoutReviewResult {
+  ok: boolean;
+  refunded: boolean;
+  new_balance: number | null;
+  error_message: string | null;
+}

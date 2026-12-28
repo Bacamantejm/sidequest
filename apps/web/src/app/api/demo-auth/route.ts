@@ -54,6 +54,13 @@ export async function POST(request: Request) {
     return res;
   }
 
+  if (process.env.NEXT_PUBLIC_DEMO_AUTH !== "true") {
+    return NextResponse.json(
+      { error: "Demo authentication is disabled in this environment." },
+      { status: 403 },
+    );
+  }
+
   const ip = getClientIp(request);
 
   if (action === "signup") {

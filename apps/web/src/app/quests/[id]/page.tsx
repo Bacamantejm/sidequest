@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { Quest, QuestApplication, QuestMessage, QuestParticipant } from "@sidequest/shared";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -8,6 +9,50 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createServerSupabaseClient();
+  let title = "Quest Details";
+  let description = "View quest details, rewards, and safe chat on SideQuest.";
+
+  if (supabase) {
+    const { data } = await supabase
+      .from("quests")
+      .select("title, description")
+      .eq("id", id)
+      .maybeSingle();
+    if (data) {
+      title = data.title as string;
+      description = String(data.description || description).slice(0, 160);
+    }
+  } else {
+    const q = getDemoQuestById(id);
+    if (q) {
+      title = q.title;
+      description = q.description.slice(0, 160);
+    }
+  }
+
+  return {
+    title: `${title} | SideQuest`,
+    description,
+    openGraph: {
+      title: `${title} | SideQuest`,
+      description,
+      type: "article",
+    },
+    twitter: {
+      card: "summary",
+      title: `${title} | SideQuest`,
+      description,
+    },
+  };
+}
 
 export default async function QuestDetailPage({
   params,

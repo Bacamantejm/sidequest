@@ -177,30 +177,49 @@ export function SiteHeader({
     syncAlerts();
 
     const supabase = createClient();
-    const channel = supabase
-      ? supabase
-          .channel("sq-live-alerts")
-          .on(
-            "postgres_changes",
-            { event: "INSERT", schema: "public", table: "notifications" },
-            syncAlerts,
-          )
-          .on(
-            "postgres_changes",
-            { event: "INSERT", schema: "public", table: "support_messages" },
-            syncAlerts,
-          )
-          .subscribe()
-      : null;
+    let pollTimer: number | null = null;
+    const startFallbackPoll = () => {
+      if (pollTimer !== null) return;
+      pollTimer = window.setInterval(syncAlerts, 2500);
+    };
+    const stopFallbackPoll = () => {
+      if (pollTimer === null) return;
+      window.clearInterval(pollTimer);
+      pollTimer = null;
+    };
 
-    const pollTimer = window.setInterval(syncAlerts, 2500);
+    if (!supabase) {
+      startFallbackPoll();
+      return () => {
+        cancelled = true;
+        stopFallbackPoll();
+      };
+    }
+
+    const channel = supabase
+      .channel("sq-live-alerts")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        syncAlerts,
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "support_messages" },
+        syncAlerts,
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          stopFallbackPoll();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          startFallbackPoll();
+        }
+      });
 
     return () => {
       cancelled = true;
-      window.clearInterval(pollTimer);
-      if (supabase && channel) {
-        void supabase.removeChannel(channel);
-      }
+      stopFallbackPoll();
+      void supabase.removeChannel(channel);
     };
   }, [userDisplayName, pathname]);
 

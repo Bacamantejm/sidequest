@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { registerPendingSchema } from "@sidequest/shared";
+import { getActorFromRequest } from "@/lib/admin-auth";
 import { getSystemSettingsAsync, recordAuditLogAsync } from "@/lib/admin-store";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getSupabaseServiceConfig } from "@/lib/supabase/service-rest";
@@ -30,6 +31,14 @@ export async function POST(request: Request) {
 
   const body = parsed.data;
   const userId = body.userId;
+
+  const actor = await getActorFromRequest(request);
+  if (!actor) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+  if (actor.id !== userId) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
 
   const settings = await getSystemSettingsAsync();
   const nextStatus = settings.requireApproval ? "pending" : "approved";

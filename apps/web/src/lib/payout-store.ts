@@ -3,8 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { isAdminRole, type DemoUser } from "@/lib/demo-auth";
+import type { AtomicPayoutReviewResult, AtomicWalletBalanceResult } from "@sidequest/shared";
 import { getSystemSettingsAsync, recordAuditLogAsync } from "@/lib/admin-store";
-import { getSupabaseServiceConfig, sbRest } from "@/lib/supabase/service-rest";
+import { getSupabaseServiceConfig, sbRest, sbRpc } from "@/lib/supabase/service-rest";
 
 export type PayoutMethod = "gcash" | "maya" | "bank";
 export type PayoutStatus = "pending" | "approved" | "paid" | "rejected";
@@ -177,57 +178,41 @@ export async function createPayoutRequestAsync(
     return { payout: item, payouts: await listPayoutRequestsAsync(actor) };
   }
 
-  const { data: profRows } = await sbRest<{ credits_balance?: number }[]>(
-    cfg,
-    `profiles?id=eq.${encodeURIComponent(actor.id)}&select=credits_balance`,
-  );
-  const currentBal = profRows?.[0]?.credits_balance ?? actor.creditsBalance;
-  if (currentBal < amount) {
+  const payoutId = crypto.randomUUID();
+  const rpcRes = await sbRpc<AtomicWalletBalanceResult[]>(cfg, "create_payout_request_atomic", {
+    p_payout_id: payoutId,
+    p_user_id: actor.id,
+    p_user_email: actor.email,
+    p_user_name: actor.displayName,
+    p_credits_amount: amount,
+    p_fee_percent: feePercent,
+    p_fee_credits: feeCredits,
+    p_net_amount_php: netAmountPhp,
+    p_payout_method: input.payoutMethod,
+    p_account_name: accountName,
+    p_account_number: accountNumber,
+  });
+
+  if (!rpcRes.ok) {
     return {
       payouts: await listPayoutRequestsAsync(actor),
-      error: `Insufficient credits. Available: ${currentBal} Credits.`,
+      error: "Unable to create cash-out request right now.",
+    };
+  }
+  const outcome = rpcRes.data?.[0];
+  if (!outcome?.ok) {
+    return {
+      payouts: await listPayoutRequestsAsync(actor),
+      error: outcome?.error_message || "Insufficient credits.",
     };
   }
 
-  const nextBal = currentBal - amount;
-  await sbRest(cfg, `profiles?id=eq.${encodeURIComponent(actor.id)}`, {
-    method: "PATCH",
-    body: { credits_balance: nextBal, updated_at: new Date().toISOString() },
-  });
+  const { data: inserted } = await sbRest<DbPayoutRow[]>(
+    cfg,
+    `payout_requests?id=eq.${encodeURIComponent(payoutId)}&select=*`,
+  );
 
-  const payoutId = crypto.randomUUID();
-  await sbRest(cfg, "credit_ledger", {
-    method: "POST",
-    body: {
-      user_id: actor.id,
-      entry_type: "payout_hold",
-      amount: -amount,
-      balance_after: nextBal,
-      note: `Cash-out request (${input.payoutMethod.toUpperCase()} • ₱${netAmountPhp} net after ${feePercent}% fee)`,
-      idempotency_key: `payout-hold-${payoutId}`,
-    },
-  });
-
-  const { data: inserted } = await sbRest<DbPayoutRow[]>(cfg, "payout_requests", {
-    method: "POST",
-    prefer: "return=representation",
-    body: {
-      id: payoutId,
-      user_id: actor.id,
-      user_email: actor.email,
-      user_name: actor.displayName,
-      credits_amount: amount,
-      fee_percent: feePercent,
-      fee_credits: feeCredits,
-      net_amount_php: netAmountPhp,
-      payout_method: input.payoutMethod,
-      account_name: accountName,
-      account_number: accountNumber,
-      status: "pending",
-    },
-  });
-
-  // Notify admins
+  // Keep settings cache warm for downstream admin views
   await getSystemSettingsAsync();
   return {
     payout: inserted?.[0] ? mapDbRow(inserted[0]) : undefined,
@@ -265,39 +250,26 @@ export async function reviewPayoutRequestAsync(
     return { payouts: await listPayoutRequestsAsync(actor), error: "Payout request not found." };
   }
 
-  if (input.status === "rejected" && target.status !== "rejected") {
-    const { data: profRows } = await sbRest<{ credits_balance?: number }[]>(
-      cfg,
-      `profiles?id=eq.${encodeURIComponent(target.user_id)}&select=credits_balance`,
-    );
-    const currentBal = profRows?.[0]?.credits_balance ?? 0;
-    const refundedBal = currentBal + target.credits_amount;
-    await sbRest(cfg, `profiles?id=eq.${encodeURIComponent(target.user_id)}`, {
-      method: "PATCH",
-      body: { credits_balance: refundedBal, updated_at: nowIso },
-    });
-    await sbRest(cfg, "credit_ledger", {
-      method: "POST",
-      body: {
-        user_id: target.user_id,
-        entry_type: "payout_refund",
-        amount: target.credits_amount,
-        balance_after: refundedBal,
-        note: `Payout rejected & refunded: ${input.adminNote?.trim() || "Cancelled by admin"}`,
-        idempotency_key: `payout-refund-${target.id}`,
-      },
-    });
-  }
-
-  await sbRest(cfg, `payout_requests?id=eq.${encodeURIComponent(input.payoutId)}`, {
-    method: "PATCH",
-    body: {
-      status: input.status,
-      admin_note: input.adminNote?.trim() || null,
-      reviewed_by: actor.id,
-      reviewed_at: nowIso,
-    },
+  const rpcRes = await sbRpc<AtomicPayoutReviewResult[]>(cfg, "review_payout_request_atomic", {
+    p_payout_id: input.payoutId,
+    p_reviewer_id: actor.id,
+    p_status: input.status,
+    p_admin_note: input.adminNote?.trim() || null,
   });
+
+  if (!rpcRes.ok) {
+    return {
+      payouts: await listPayoutRequestsAsync(actor),
+      error: "Unable to update payout request right now.",
+    };
+  }
+  const outcome = rpcRes.data?.[0];
+  if (!outcome?.ok) {
+    return {
+      payouts: await listPayoutRequestsAsync(actor),
+      error: outcome?.error_message || "Payout request could not be updated.",
+    };
+  }
 
   await recordAuditLogAsync({
     actorId: actor.id,

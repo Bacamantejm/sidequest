@@ -1,5 +1,11 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { walletActionSchema } from "@sidequest/shared";
+import {
+  TREAT_SHOP_MAP,
+  walletActionSchema,
+  type AtomicWalletBalanceResult,
+  type CreditLedgerEntryType,
+} from "@sidequest/shared";
 import { DEMO_USER_COOKIE, type DemoUser } from "@/lib/demo-auth";
 import { getActorFromRequest } from "@/lib/admin-auth";
 import { signDemoUserCookie } from "@/lib/demo-session";
@@ -14,6 +20,7 @@ import {
   tipDemoHelper,
 } from "@/lib/demo-wallet";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getSupabaseServiceConfig, sbRest, sbRpc } from "@/lib/supabase/service-rest";
 import { getWalletSnapshotAsync, syncSupabaseWalletState } from "@/lib/wallet-sync";
 
 function withUpdatedCookie(res: NextResponse, user: DemoUser): NextResponse {
@@ -66,6 +73,7 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  const cfg = getSupabaseServiceConfig();
 
   if (data.action === "checkin") {
     const res = claimDemoDailyCheckin(user);
@@ -102,17 +110,82 @@ export async function POST(request: Request) {
   }
 
   if (data.action === "spend") {
+    const item = TREAT_SHOP_MAP[data.item];
+    if (!item) {
+      return NextResponse.json({ error: "Shop item not found." }, { status: 400 });
+    }
+
+    if (cfg) {
+      const currentSnap = await getWalletSnapshotAsync(user);
+      if (!item.consumable && currentSnap.ownedItems.includes(item.id)) {
+        return NextResponse.json({ error: `You already own ${item.name}.` }, { status: 400 });
+      }
+      if (item.id === "streak_freeze" && currentSnap.streakFreezes >= 2) {
+        return NextResponse.json(
+          { error: "You already have the maximum of 2 Streak Freezes." },
+          { status: 400 },
+        );
+      }
+
+      const entryType: CreditLedgerEntryType =
+        item.id === "streak_freeze"
+          ? "streak_freeze"
+          : item.category === "boosts"
+            ? "boost_purchase"
+            : "cosmetic_purchase";
+
+      const rpcRes = await sbRpc<AtomicWalletBalanceResult[]>(cfg, "wallet_spend_atomic", {
+        p_user_id: user.id,
+        p_entry_type: entryType,
+        p_cost: item.cost,
+        p_description: `Purchased ${item.name}`,
+        p_item_id: item.id,
+        p_idempotency_key: `spend:${user.id}:${item.id}:${crypto.randomUUID()}`,
+      });
+      if (!rpcRes.ok) {
+        return NextResponse.json({ error: "Unable to complete purchase right now." }, { status: 500 });
+      }
+      const outcome = rpcRes.data?.[0];
+      if (!outcome?.ok) {
+        return NextResponse.json(
+          { error: outcome?.error_message || "Insufficient Treat Jar credits." },
+          { status: 400 },
+        );
+      }
+
+      const nextOwned = item.consumable
+        ? currentSnap.ownedItems
+        : Array.from(new Set([...currentSnap.ownedItems, item.id]));
+      const nextFrame = !item.consumable && item.frameClass ? item.id : currentSnap.equippedFrame;
+      const nextFreezes =
+        item.id === "streak_freeze" ? Math.min(2, currentSnap.streakFreezes + 1) : currentSnap.streakFreezes;
+
+      spendDemoCredits({ ...user, creditsBalance: currentSnap.balance }, data.item);
+      await syncSupabaseWalletState(user.id, {
+        ownedItems: nextOwned,
+        equippedFrame: nextFrame,
+        streakFreezes: nextFreezes,
+      });
+
+      const updatedSnap = await getWalletSnapshotAsync({
+        ...user,
+        creditsBalance: outcome.new_balance,
+      });
+      return NextResponse.json({
+        snapshot: {
+          ...updatedSnap,
+          balance: outcome.new_balance,
+          ownedItems: nextOwned,
+          equippedFrame: nextFrame,
+          streakFreezes: nextFreezes,
+        },
+      });
+    }
+
     const res = spendDemoCredits(user, data.item);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
-    const localSnap = getDemoWalletSnapshot(res.user);
-    await syncSupabaseWalletState(res.user.id, {
-      creditsBalance: res.user.creditsBalance,
-      ownedItems: localSnap.ownedItems,
-      equippedFrame: localSnap.equippedFrame,
-      streakFreezes: localSnap.streakFreezes,
-    });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
+      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
@@ -134,20 +207,78 @@ export async function POST(request: Request) {
   }
 
   if (data.action === "donate") {
+    if (cfg) {
+      const rpcRes = await sbRpc<AtomicWalletBalanceResult[]>(cfg, "wallet_donate_atomic", {
+        p_user_id: user.id,
+        p_amount: data.amount,
+        p_idempotency_key: `donate:${user.id}:${crypto.randomUUID()}`,
+      });
+      if (!rpcRes.ok) {
+        return NextResponse.json({ error: "Unable to process donation right now." }, { status: 500 });
+      }
+      const outcome = rpcRes.data?.[0];
+      if (!outcome?.ok) {
+        return NextResponse.json(
+          { error: outcome?.error_message || "Insufficient Treat Jar credits." },
+          { status: 400 },
+        );
+      }
+      const updatedSnap = await getWalletSnapshotAsync({
+        ...user,
+        creditsBalance: outcome.new_balance,
+      });
+      return NextResponse.json({ snapshot: { ...updatedSnap, balance: outcome.new_balance } });
+    }
+
     const res = donateDemoCommunityJar(user, data.amount);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
-    await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
     return withUpdatedCookie(
-      NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
+      NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
       res.user,
     );
   }
 
+  if (cfg) {
+    const cleanUsername = data.recipient.trim().replace(/^@/, "").toLowerCase();
+    const { data: recipients } = await sbRest<{ id: string }[]>(
+      cfg,
+      `profiles?username=eq.${encodeURIComponent(cleanUsername)}&select=id&limit=1`,
+    );
+    const recipientId = recipients?.[0]?.id;
+    if (!recipientId) {
+      return NextResponse.json(
+        { error: `Helper @${cleanUsername} not found.` },
+        { status: 404 },
+      );
+    }
+
+    const rpcRes = await sbRpc<AtomicWalletBalanceResult[]>(cfg, "wallet_tip_atomic", {
+      p_sender_id: user.id,
+      p_recipient_id: recipientId,
+      p_amount: data.amount,
+      p_idempotency_key: crypto.randomUUID(),
+    });
+    if (!rpcRes.ok) {
+      return NextResponse.json({ error: "Unable to send tip right now." }, { status: 500 });
+    }
+    const outcome = rpcRes.data?.[0];
+    if (!outcome?.ok) {
+      return NextResponse.json(
+        { error: outcome?.error_message || "Unable to send tip." },
+        { status: 400 },
+      );
+    }
+    const updatedSnap = await getWalletSnapshotAsync({
+      ...user,
+      creditsBalance: outcome.new_balance,
+    });
+    return NextResponse.json({ snapshot: { ...updatedSnap, balance: outcome.new_balance } });
+  }
+
   const res = tipDemoHelper(user, data.recipient, data.amount);
   if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
-  await syncSupabaseWalletState(res.user.id, { creditsBalance: res.user.creditsBalance });
   return withUpdatedCookie(
-    NextResponse.json({ snapshot: await getWalletSnapshotAsync(res.user) }),
+    NextResponse.json({ snapshot: getDemoWalletSnapshot(res.user) }),
     res.user,
   );
 }

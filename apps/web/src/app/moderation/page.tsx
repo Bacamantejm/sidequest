@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { SafetyReport } from "@sidequest/shared";
 import { createServerSupabaseClient, getCurrentSession } from "@/lib/supabase/server";
+import { isAdminRole } from "@/lib/demo-auth";
 import { DEMO_REPORTS } from "@/lib/demo-data";
 import { ModerationQueueClient } from "@/components/moderation-queue-client";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +20,8 @@ export default async function ModerationPage() {
   let isModerator = !supabase;
 
   if (supabase) {
-    isModerator =
-      session.profile?.role === "moderator" || session.profile?.role === "admin";
+    const role = session.demoUser?.role ?? session.profile?.role;
+    isModerator = isAdminRole(role) || role === "moderator";
     if (!isModerator) {
       redirect("/");
     }

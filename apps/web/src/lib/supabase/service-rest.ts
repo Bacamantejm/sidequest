@@ -42,3 +42,28 @@ export async function sbRest<T>(
     return { ok: false, data: null };
   }
 }
+
+export async function sbRpc<T>(
+  cfg: SupabaseServiceConfig,
+  fnName: string,
+  args: Record<string, unknown>,
+): Promise<{ ok: boolean; data: T | null; errorText?: string }> {
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {
+      method: "POST",
+      headers: {
+        apikey: cfg.serviceKey,
+        Authorization: `Bearer ${cfg.serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(args),
+      cache: "no-store",
+    });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, data: null, errorText: text };
+    if (!text) return { ok: true, data: null };
+    return { ok: true, data: JSON.parse(text) as T };
+  } catch {
+    return { ok: false, data: null, errorText: "Network error calling RPC." };
+  }
+}

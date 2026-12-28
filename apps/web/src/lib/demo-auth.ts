@@ -1,6 +1,6 @@
 export const DEMO_USER_COOKIE = "sq_demo_user";
 
-export type UserRole = "super_admin" | "admin" | "user";
+export type UserRole = "super_admin" | "admin" | "moderator" | "user";
 export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface DemoUser {
@@ -25,13 +25,19 @@ export interface DemoUser {
 
 export function normalizeRole(role?: string | null): UserRole {
   if (role === "super_admin") return "super_admin";
-  if (role === "admin" || role === "moderator") return "admin";
+  if (role === "admin") return "admin";
+  if (role === "moderator") return "moderator";
   return "user";
 }
 
 export function isAdminRole(role?: string | null): boolean {
   const r = normalizeRole(role);
   return r === "super_admin" || r === "admin";
+}
+
+export function isModeratorOrAdminRole(role?: string | null): boolean {
+  const r = normalizeRole(role);
+  return r === "super_admin" || r === "admin" || r === "moderator";
 }
 
 export function encodeDemoUser(user: DemoUser): string {

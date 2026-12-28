@@ -9,6 +9,8 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const MAX_WEBHOOK_AGE_SECONDS = 5 * 60;
+
 function verifyPaymongoSignature(
   rawBody: string,
   signatureHeader: string | null,
@@ -25,6 +27,11 @@ function verifyPaymongoSignature(
   const timestamp = parts.t;
   const candidate = parts.li || parts.te;
   if (!timestamp || !candidate) return false;
+
+  const tsSeconds = Number.parseInt(timestamp, 10);
+  if (!Number.isFinite(tsSeconds)) return false;
+  const ageSeconds = Math.abs(Math.floor(Date.now() / 1000) - tsSeconds);
+  if (ageSeconds > MAX_WEBHOOK_AGE_SECONDS) return false;
 
   const expected = crypto
     .createHmac("sha256", webhookSecret)
